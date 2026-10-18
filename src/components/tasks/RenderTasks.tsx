@@ -1,4 +1,3 @@
-import { ITask } from '@/types/tasks'
 import NoTasks from './NoTasks'
 import TaskCardSkeleton from './TaskCardSkeleton'
 import SortableTaskCard from './SortableTaskCard'
@@ -44,12 +43,12 @@ const RenderTasks = ({ isDraggable = false, taskLoading }: RenderTasksProps) => 
                             onDragEnd={handleDragEnd}
                         >
                             <SortableContext
-                                items={sortedTasks.map(t => t.id || (t as any)._id)}
+                                items={sortedTasks.map(t => (t.id || t._id)!)}
                                 strategy={verticalListSortingStrategy}
                             >
                                 {sortedTasks.map((task) => (
                                     <SortableTaskCard
-                                        key={task.id || (task as any)._id}
+                                        key={task.id || task._id}
                                         task={task}
                                         isDraggable={isDraggable}
                                     />

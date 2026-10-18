@@ -133,10 +133,10 @@ function usePomodoro({
       return;
     }
     if (isActive) {
-      id && (await pausePomodoroSession(id));
+      if (id) await pausePomodoroSession(id);
       dispatch(pausePomodoro());
     } else {
-      id && (await resumePomodoroSession(id));
+      if (id) await resumePomodoroSession(id);
       dispatch(resumePomodoro());
     }
   };

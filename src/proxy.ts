@@ -1,37 +1,50 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import {
+  clientIp,
+  createMemoryRateLimiter,
+  createRedisRateLimiter,
+  getRedis,
+  withFailOpen,
+  type RateLimiter,
+} from "@/lib/rate-limit";
 
 const RATE_LIMIT = 100;
 const WINDOW = 30_000; // 30 seconds
-const ipCache = new Map<string, number[]>();
 
-export default function middleware(req: Request) {
-  const ip = req.headers.get("x-forwarded-for") || (req as any).ip || "unknown";
+let limiter: RateLimiter | null = null;
 
-  const now = Date.now();
+function getLimiter(): RateLimiter {
+  if (!limiter) {
+    const redis = getRedis();
+    const options = { limit: RATE_LIMIT, windowMs: WINDOW };
+    limiter = redis
+      ? withFailOpen(createRedisRateLimiter(redis, options))
+      : createMemoryRateLimiter(options);
+  }
+  return limiter;
+}
 
-  const timestamps = ipCache.get(ip) || [];
-  const filtered = timestamps.filter((t) => now - t < WINDOW);
+export default async function proxy(req: NextRequest) {
+  const { allowed, remaining, resetMs } = await getLimiter().limit(
+    clientIp(req.headers),
+  );
 
-  if (filtered.length >= RATE_LIMIT) {
-    return new NextResponse(
-      JSON.stringify({
-        message: "Too Many Requests",
-        status: 429,
-        success: false,
-      }),
+  if (!allowed) {
+    return NextResponse.json(
+      { message: "Too Many Requests", status: 429, success: false },
       {
         status: 429,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
+        headers: { "Retry-After": String(Math.ceil(resetMs / 1000)) },
+      },
     );
   }
 
-  filtered.push(now);
-  ipCache.set(ip, filtered);
-
-  return NextResponse.next();
+  const res = NextResponse.next();
+  if (remaining >= 0) {
+    res.headers.set("X-RateLimit-Limit", String(RATE_LIMIT));
+    res.headers.set("X-RateLimit-Remaining", String(remaining));
+  }
+  return res;
 }
 
 export const config = {

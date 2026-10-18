@@ -16,7 +16,6 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useUser } from "@/hooks/useUser";
 import useUpdateSettings from "@/hooks/useUpdateSettings";
 
 const PositionSwitcher = () => {
@@ -25,7 +24,6 @@ const PositionSwitcher = () => {
         (state: RootState) => state.Settings.ui.prayerTimesPosition
     );
     const { updateSettings } = useUpdateSettings();
-    const { user } = useUser();
     const positions = [
         { value: "right", icon: PanelRight, label: "يمين" },
         { value: "top", icon: AlignHorizontalSpaceAround, label: "أعلى" },

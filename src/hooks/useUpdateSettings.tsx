@@ -3,14 +3,11 @@ import {
   getSettings,
   updateSettings as updateSettingsAction,
 } from "@/store/features/settingsSlice";
-import { AppDispatch, RootState } from "@/store/store";
+import { AppDispatch } from "@/store/store";
 import { SettingsType } from "@/types/user";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import Cookies from "js-cookie";
+import { useState } from "react";
+import { useDispatch } from "react-redux";
 const useUpdateSettings = () => {
-  const settings = useSelector((state: RootState) => state.Settings);
-  const cookies = Cookies.get("guestID");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dispatch = useDispatch<AppDispatch>();

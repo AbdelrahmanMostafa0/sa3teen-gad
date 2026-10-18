@@ -6,7 +6,6 @@ import DrinkWater from "@/components/reminders/DrinkWater";
 import { TimeProvider } from "@/context/TimeContext";
 import { ThemeProvider } from "@/components/theme-provider";
 import PrayerReminder from "@/components/reminders/PrayerReminder";
-import SyncLocalstorageDataProvider from "@/providers/SyncLocalstorageDataProvider";
 import Footer from "@/components/Footer";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";

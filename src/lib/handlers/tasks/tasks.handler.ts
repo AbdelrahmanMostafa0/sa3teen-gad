@@ -14,6 +14,7 @@ import {
   parseTaskQueryParams,
   buildTaskQuery,
   verifyTaskOwnership,
+  calculateOrderBetween,
 } from "./tasks.utils";
 
 // Types
@@ -427,21 +428,7 @@ export const reorderTaskHandler = async (
     const verification = verifyTaskOwnership(task, authId, "reorder");
     if (verification.error) return verification.error;
 
-    // Calculate new order based on neighbors
-    let newOrder: number;
-    if (prevOrder !== null && nextOrder !== null) {
-      // Insert between two tasks: use midpoint
-      newOrder = (prevOrder + nextOrder) / 2;
-    } else if (nextOrder !== null) {
-      // Insert at end (after prevTask)
-      newOrder = nextOrder + 10000;
-    } else if (prevOrder !== null) {
-      // Insert at beginning (before nextTask)
-      newOrder = prevOrder / 2;
-    } else {
-      // Only task in the list
-      newOrder = 10000;
-    }
+    const newOrder = calculateOrderBetween(prevOrder, nextOrder);
 
     const updatedTask = await Task.findByIdAndUpdate(
       id,

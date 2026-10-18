@@ -20,7 +20,7 @@ const SortableTaskCard = ({ task, isDraggable = true }: SortableTaskCardProps) =
         transition,
         isDragging,
     } = useSortable({
-        id: task.id || (task as any)._id,
+        id: (task.id || task._id)!,
         disabled: !isDraggable,
     });
 

@@ -4,7 +4,7 @@ import { getPrayers } from "@/services/prayerApi";
 import { AppDispatch, RootState } from "@/store/store";
 import { formatTime12 } from "@/utils/date";
 import { format } from "date-fns";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setPrayerTimesStore } from "@/store/features/prayerSlice";
 

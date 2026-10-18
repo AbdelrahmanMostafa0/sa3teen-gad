@@ -14,10 +14,9 @@ export default function ProfileSection() {
     const {
         updateUser,
         loading,
-        error,
     } = useUpdateUser();
     const [fullName, setFullName] = useState(user?.fullName);
-    const [profilePicture, setProfilePicture] = useState(user?.profilePicture || '');
+    const [, setProfilePicture] = useState(user?.profilePicture || '');
     const [isEditing, setIsEditing] = useState(false);
     // if (!user) return null;
     const handleSave = async () => {

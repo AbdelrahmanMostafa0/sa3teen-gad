@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [prod]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Placeholders so the build can evaluate modules; nothing connects.
+      MONGODB_URI: mongodb://localhost:27017/ci
+      JWT_SECRET: ci-only-secret-not-used-anywhere
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test -- --coverage
+
+      - name: Build
+        run: npm run build

@@ -6,7 +6,6 @@ import TaskCard from '../TaskCard';
 import TaskLoadingList from './TaskLoadingList';
 import TaskCardSkeleton from '../TaskCardSkeleton';
 import { FiCheckCircle } from 'react-icons/fi';
-import useTasksActions from '@/hooks/useTasksActions';
 
 interface IncompletedTasksProps {
     createLoading?: boolean;

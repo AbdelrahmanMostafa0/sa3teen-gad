@@ -79,8 +79,8 @@ export const updateUserHandler = async (req: AuthenticatedRequest) => {
       );
     }
 
-    const updateData: any = {};
     const validatedData = validationResult.data;
+    const updateData: Partial<typeof validatedData> = {};
 
     if (validatedData.fullName !== undefined) {
       updateData.fullName = validatedData.fullName;

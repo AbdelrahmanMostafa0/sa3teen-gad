@@ -1,4 +1,3 @@
-import RenderSettings from "@/components/settings/RenderSettings";
 import UserProfileSettings from "@/components/settings/UserProfileSettings";
 import { Metadata } from "next";
 import { generateMetadata } from "@/utils/seo";

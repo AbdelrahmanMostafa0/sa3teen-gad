@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
+import { useEffect } from "react";
 import useTasksActions from "@/hooks/useTasksActions";
 import RenderTasks from "./RenderTasks";
 import TasksHeader from "./TasksHeader";

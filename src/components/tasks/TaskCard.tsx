@@ -7,10 +7,12 @@ import useTaskCardLogic from "@/hooks/useTaskCardLogic";
 import TaskModal from "./TaskModal";
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
+import type { useSortable } from "@dnd-kit/sortable";
 
+type Sortable = ReturnType<typeof useSortable>;
 interface DragHandleProps {
-  attributes: Record<string, any>;
-  listeners?: Record<string, any>;
+  attributes: Sortable["attributes"];
+  listeners?: Sortable["listeners"];
 }
 
 interface TaskCardProps {

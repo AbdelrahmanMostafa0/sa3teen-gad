@@ -53,8 +53,8 @@ export default function TaskSettingsSection({ onUpdate, loading }: TaskSettingsS
 
                         dir='rtl'
                         value={localFilter}
-                        onValueChange={(value: any) => {
-                            setLocalFilter(value);
+                        onValueChange={(value) => {
+                            setLocalFilter(value as SettingsType["homeTaskFilter"]);
                             setIsEditing(true);
                         }}
                         disabled={loading}

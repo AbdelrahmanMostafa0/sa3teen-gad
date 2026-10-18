@@ -1,32 +1,23 @@
 import mongoose from "mongoose";
-
-const MONGODB_URI = process.env.MONGODB_URI;
+import { env } from "./env";
+import { logger } from "./logger";
 
 const connect = async () => {
-  if (!MONGODB_URI) {
-    throw new Error(
-      "Please define the MONGODB_URI environment variable inside .env.local"
-    );
-  } else {
-    const connectionState = mongoose.connection.readyState;
-    if (connectionState === 1) {
-      console.log("MongoDB is already connected.");
-      return;
-    }
-    if (connectionState === 2) {
-      console.log("MongoDB connection is in progress.");
-      return;
-    }
-    try {
-      await mongoose.connect(MONGODB_URI, {
-        dbName: "sa3teen-gad",
-        bufferCommands: true,
-      });
-      console.log("MongoDB connected successfully.");
-    } catch (error) {
-      console.error("MongoDB connection error:", error);
-      throw error;
-    }
+  const { MONGODB_URI } = env();
+
+  // 1 = connected, 2 = connecting: reuse the existing connection
+  const connectionState = mongoose.connection.readyState;
+  if (connectionState === 1 || connectionState === 2) return;
+
+  try {
+    await mongoose.connect(MONGODB_URI, {
+      dbName: "sa3teen-gad",
+      bufferCommands: true,
+    });
+    logger.info("MongoDB connected");
+  } catch (error) {
+    logger.error({ err: error }, "MongoDB connection error");
+    throw error;
   }
 };
 

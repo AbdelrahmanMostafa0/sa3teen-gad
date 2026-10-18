@@ -12,7 +12,7 @@ import {
 //   updateAutoSwitch,
 //   updateDisplayedTimer,
 // } from "@/store/features/settingsSlice";
-import { setActiveTab } from "@/store/features/timerSlice";
+import { setActiveTab, setTimerRunning } from "@/store/features/timerSlice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useUser } from "./useUser";
@@ -110,6 +110,26 @@ function usePomodoro({
       }
     };
   }, [isActive, finished, isAuthenticated, id]);
+
+  // Publish the running session so reminders can wait for the next break.
+  // Only transitions dispatch, so idle timer instances never clobber it.
+  const timeLeftRef = useRef(timeLeft);
+  timeLeftRef.current = timeLeft;
+  const wasActiveRef = useRef(false);
+  useEffect(() => {
+    if (isActive && !wasActiveRef.current) {
+      dispatch(setTimerRunning({ type, endsAt: Date.now() + timeLeftRef.current * 1000 }));
+    } else if (!isActive && wasActiveRef.current) {
+      dispatch(setTimerRunning(null));
+    }
+    wasActiveRef.current = isActive;
+  }, [isActive, type, dispatch]);
+  useEffect(
+    () => () => {
+      if (wasActiveRef.current) dispatch(setTimerRunning(null));
+    },
+    [dispatch],
+  );
 
   const minutes = useMemo(() => Math.floor(timeLeft / 60), [timeLeft]);
   const seconds = useMemo(() => timeLeft % 60, [timeLeft]);

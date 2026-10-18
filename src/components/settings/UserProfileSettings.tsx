@@ -4,8 +4,7 @@ import { useState } from "react";
 import { CheckCircle, XCircle } from "lucide-react";
 import ProfileSection from "./profile/ProfileSection";
 import TimerSettingsSection from "./profile/TimerSettingsSection";
-import WaterReminderSection from "./profile/WaterReminderSection";
-import PrayerReminderSection from "./profile/PrayerReminderSection";
+import WorkScheduleSection from "./profile/WorkScheduleSection";
 import LocationSection from "./profile/LocationSection";
 import UIPreferencesSection from "./profile/UIPreferencesSection";
 import { useUser } from "@/hooks/useUser";
@@ -76,12 +75,7 @@ export default function UserProfileSettings() {
             onUpdate={handleUpdate}
             loading={updateSettingsLoading}
           /> */}
-          <WaterReminderSection
-            onUpdate={handleUpdate}
-            loading={updateSettingsLoading}
-          />
-
-          <PrayerReminderSection
+          <WorkScheduleSection
             onUpdate={handleUpdate}
             loading={updateSettingsLoading}
           />

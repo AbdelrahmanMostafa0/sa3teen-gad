@@ -3,7 +3,7 @@ import { env } from "./env";
 import { logger } from "./logger";
 
 const connect = async () => {
-  const { MONGODB_URI } = env();
+  const { MONGODB_URI, MONGODB_DB } = env();
 
   // 1 = connected, 2 = connecting: reuse the existing connection
   const connectionState = mongoose.connection.readyState;
@@ -11,7 +11,7 @@ const connect = async () => {
 
   try {
     await mongoose.connect(MONGODB_URI, {
-      dbName: "sa3teen-gad",
+      dbName: MONGODB_DB,
       bufferCommands: true,
     });
     logger.info("MongoDB connected");

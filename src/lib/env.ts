@@ -5,6 +5,7 @@ const serverEnvSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
+  MONGODB_DB: z.string().min(1).default("sa3teen-gad"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().optional(),
   REDIS_URL: z.string().optional(),

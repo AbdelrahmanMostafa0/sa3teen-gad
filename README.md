@@ -40,29 +40,17 @@
 - Localized in Arabic with 12-hour format
 - Configurable city and country settings
 
-### 💧 Water Reminder
+### ⏰ Routines (custom reminders)
 
-- Configurable reminder intervals (default: 20 minutes)
-- Browser notifications and visual popups
-- Audio alerts to keep you hydrated
-- Can be toggled on/off in settings
-- Beautiful animated popup with custom graphics
+Reminders built for people who spend long hours at a laptop: drink water, rest your eyes (20-20-20), stretch, check posture, adhkar, prayer, or anything you define.
 
-### ⚙️ Settings
-
-- Customize Pomodoro and break durations
-- Configure water reminder intervals
-- Set your location for accurate prayer times
-- Toggle auto-start features
-- Persistent settings storage
-
-### 🔔 Prayer Notifications
-
-- Get notified before prayer times
-- Customizable reminder intervals (5, 10, 15 minutes before)
-- Individual toggles for each prayer
-- Audio and visual notifications
-- Dedicated settings page for prayer reminders
+- **Three schedule types**: every N minutes (optionally only during work hours), fixed times on chosen days (e.g. Al-Kahf every Friday), or anchored to a prayer / start or end of the workday with an offset (e.g. 10 minutes before every prayer)
+- **Work hours & quiet hours**: overnight shifts supported; quiet hours silence everything except routines marked to bypass them (like Fajr)
+- **Break-aware**: routines marked "wait for the break" are held during a Pomodoro focus session and delivered as soon as it ends
+- **Done / snooze / skip** from the reminder, daily goals with progress (e.g. 8 glasses), a preset gallery, and a live "next reminders" preview while editing
+- **Deduplicated delivery**: each fire is recorded once per `(routine, scheduledFor)` via a unique index, so several open tabs never show the same reminder twice
+- **Timezone & DST correct**: a pure scheduling engine (`src/shared/schedule`) computes fire times in the user's zone; prayer times are calculated server-side with [adhan](https://github.com/batoulapps/adhan-js) from geocoded coordinates
+- Existing users' old water/prayer reminder settings are migrated to routines automatically on first load
 
 ### 👤 Guest User Handling
 
@@ -201,6 +189,30 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser to see the app.
 
+### Local infrastructure & tests
+
+```bash
+# MongoDB + Redis for local development
+docker compose up -d
+
+# Unit tests (scheduling engine, prayer times, schemas, utils)
+npm test
+
+# Include the API integration tests (real MongoDB)
+MONGODB_TEST_URI=mongodb://localhost:27017 npm test
+```
+
+Copy `.env.example` to `.env` first; environment variables are validated at startup.
+
+### Deploying this version
+
+Settings documents now have a unique index per user/guest. If older duplicate documents exist the index can't be built, so run the migration once against production first:
+
+```bash
+npm run migrate:dedupe-settings            # dry run
+npm run migrate:dedupe-settings -- --apply
+```
+
 ### Build for Production
 
 ```bash
@@ -218,7 +230,7 @@ npm start
 1. **Set Your Location**: Click the settings icon to configure your city and country for accurate prayer times
 2. **Start a Pomodoro**: Choose between Focus mode or Break mode, then click start
 3. **Manage Tasks**: Add tasks using the input field, mark them complete, or delete them
-4. **Stay Hydrated**: Enable water reminders in settings and get periodic notifications
+4. **Build Your Routines**: Open "روتيني" to add water, eye-break, stretch, adhkar and prayer reminders, and set your work and quiet hours in settings
 5. **Track Prayer Times**: View all daily prayer times at the top of the page
 
 ---

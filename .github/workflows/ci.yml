@@ -12,11 +12,22 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s
+          --health-retries 10
     env:
       # Placeholders so the build can evaluate modules; nothing connects.
       MONGODB_URI: mongodb://localhost:27017/ci
       JWT_SECRET: ci-only-secret-not-used-anywhere
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-placeholder
+      # Enables the API integration tests against the service container
+      MONGODB_TEST_URI: mongodb://localhost:27017
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +44,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
+      - name: Unit + integration tests
         run: npm test -- --coverage
 
       - name: Build

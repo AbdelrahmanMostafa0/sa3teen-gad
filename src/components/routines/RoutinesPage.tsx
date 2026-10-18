@@ -3,40 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
-import { BellRing, Plus, Settings2 } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describeSchedule } from "@/shared/routines/describe";
 import { ROUTINE_PRESETS, routineFromPreset, type RoutinePreset } from "@/shared/routines/presets";
 import type { AppDispatch, RootState } from "@/store/store";
 import { createRoutine, fetchRoutines } from "@/store/features/routinesSlice";
 import type { RoutineDTO } from "@/types/routines";
+import PushNotificationsCard from "./PushNotificationsCard";
 import RoutineCard from "./RoutineCard";
 import RoutineFormDialog, { type RoutineDraft } from "./RoutineFormDialog";
-
-function NotificationPrompt() {
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported">("granted");
-
-  useEffect(() => {
-    setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-  }, []);
-
-  if (permission !== "default") return null;
-
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-      <BellRing className="w-5 h-5 text-primary shrink-0" />
-      <p className="flex-1 text-sm">
-        فعّل إشعارات الجهاز عشان التذكير يوصلك حتى لو التاب مش قدامك.
-      </p>
-      <Button
-        size="sm"
-        onClick={async () => setPermission(await Notification.requestPermission())}
-      >
-        فعّل الإشعارات
-      </Button>
-    </div>
-  );
-}
 
 export default function RoutinesPage() {
   const dispatch = useDispatch<AppDispatch>();
@@ -89,7 +65,7 @@ export default function RoutinesPage() {
         </Button>
       </header>
 
-      <NotificationPrompt />
+      <PushNotificationsCard />
 
       <section aria-label="الروتين بتاعك" className="space-y-3">
         {status === "loading" && items.length === 0 ? (

@@ -1,4 +1,4 @@
-import type { AnyBulkWriteOperation } from "mongoose";
+import type { AnyBulkWriteOperation, HydratedDocument } from "mongoose";
 import type { AuthId } from "@/lib/auth-context";
 import { geocodeCity } from "@/lib/geocode";
 import Routine, { type IRoutine } from "@/lib/models/routine";
@@ -23,6 +23,7 @@ import {
 import type { RoutineDTO, RoutineEventDTO, TodayProgress } from "@/types/routines";
 
 type SettingsDoc = ISettings & { save(): Promise<unknown> };
+export type RoutineDoc = HydratedDocument<IRoutine>;
 
 /** Routines every new account starts with; the rest live in the preset gallery. */
 const STARTER_PRESETS = ["water", "prayer-pre", "prayer-adhan"];
@@ -111,6 +112,80 @@ export async function seedRoutinesIfNeeded(authId: AuthId, ctx: ScheduleContext)
   await Routine.insertMany(
     routines.map((r) => ({ ...r, ...authId, nextFireAt: routineNextFire(r, ctx, now) })),
   );
+}
+
+export function authIdOf(doc: { userId?: string | null; guestId?: string | null }): AuthId {
+  return doc.userId ? { userId: doc.userId } : { guestId: doc.guestId! };
+}
+
+/**
+ * Claims the reminder due at `scheduledFor` and advances the routine. Used by
+ * open tabs and the push worker alike: the unique (routineId, scheduledFor)
+ * index guarantees exactly one caller gets `deduped: false` and delivers it.
+ */
+export async function recordFire(
+  routine: RoutineDoc,
+  scheduledFor: Date,
+  status: "pending" | "missed",
+  ctx: ScheduleContext,
+  now = new Date(),
+) {
+  let deduped = false;
+  try {
+    const result = await RoutineEvent.updateOne(
+      { routineId: routine._id, scheduledFor },
+      {
+        $setOnInsert: {
+          ...authIdOf(routine),
+          routineId: routine._id,
+          scheduledFor,
+          status,
+          firedAt: now,
+          localDate: localDateKey(ctx.timezone, now),
+        },
+      },
+      { upsert: true },
+    );
+    deduped = result.upsertedCount === 0;
+  } catch (err) {
+    // Two upserts raced on the unique index: the other one won.
+    if ((err as { code?: number }).code !== 11000) throw err;
+    deduped = true;
+  }
+  const event = await RoutineEvent.findOne({ routineId: routine._id, scheduledFor });
+
+  if (!deduped) {
+    routine.lastTriggeredAt = now;
+    if (routine.snoozedUntil && routine.snoozedUntil <= now) routine.snoozedUntil = null;
+    routine.nextFireAt = routineNextFire(routine, ctx, now);
+    await routine.save();
+  }
+  return { deduped, event };
+}
+
+/** A manual "+1" / "did it" log outside any reminder. */
+export async function recordManualLog(
+  routine: RoutineDoc,
+  status: "done" | "skipped" | "pending" | "missed",
+  scheduledFor: Date | null,
+  ctx: ScheduleContext,
+  now = new Date(),
+) {
+  const event = await RoutineEvent.create({
+    ...authIdOf(routine),
+    routineId: routine._id,
+    status,
+    scheduledFor,
+    firedAt: now,
+    respondedAt: now,
+    localDate: localDateKey(ctx.timezone, now),
+  });
+  // Drinking water manually restarts the interval timer too.
+  if (status === "done" && routine.schedule.type === "interval") routine.lastTriggeredAt = now;
+  if (routine.snoozedUntil && routine.snoozedUntil <= now) routine.snoozedUntil = null;
+  routine.nextFireAt = routineNextFire(routine, ctx, now);
+  await routine.save();
+  return { deduped: false, event };
 }
 
 /** Recomputes the stored nextFireAt after settings that affect scheduling change. */

@@ -1,7 +1,4 @@
-import { getPreset } from "@/shared/routines/presets";
-import { describeSchedule } from "@/shared/routines/describe";
 import type { RoutineKind } from "@/shared/routines/schema";
-import type { RoutineDTO } from "@/types/routines";
 
 const SOUNDS: Partial<Record<RoutineKind, string>> = {
   water: "/sound/water-drip.mp3",
@@ -14,11 +11,7 @@ export function soundFor(kind: RoutineKind): string {
   return SOUNDS[kind] ?? "/sound/pencil-sound.mp3";
 }
 
-/** The preset's friendly description when it has one, else the schedule summary. */
-export function routineSubtitle(routine: Pick<RoutineDTO, "presetKey" | "schedule">): string {
-  const preset = routine.presetKey ? getPreset(routine.presetKey) : undefined;
-  return preset?.description.ar ?? describeSchedule(routine.schedule);
-}
+export { routineSubtitle } from "@/shared/routines/subtitle";
 
 export const ICON_CHOICES = [
   "💧", "👁️", "🧘", "🪑", "🕌", "🕋", "📖", "🌅",

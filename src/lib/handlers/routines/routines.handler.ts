@@ -14,11 +14,13 @@ import {
   respondEventSchema,
   updateRoutineSchema,
 } from "@/shared/routines/schema";
-import { MINUTE_MS, localDateKey } from "@/shared/schedule";
+import { MINUTE_MS } from "@/shared/schedule";
 import {
   eventResponse,
   loadScheduleContext,
   prayerTimesWindow,
+  recordFire,
+  recordManualLog,
   routineResponse,
   seedRoutinesIfNeeded,
   todayProgress,
@@ -188,56 +190,10 @@ export const createEventHandler = async (req: AuthenticatedRequest, context?: Id
     if (!routine) return notFound();
 
     const { ctx } = await loadScheduleContext(authId);
-    const now = new Date();
-    const localDate = localDateKey(ctx.timezone, now);
-    const fired = status === "pending" || status === "missed";
-
-    let deduped = false;
-    let event;
-    if (fired && scheduledFor) {
-      try {
-        const result = await RoutineEvent.updateOne(
-          { routineId: routine._id, scheduledFor },
-          {
-            $setOnInsert: {
-              ...authId,
-              routineId: routine._id,
-              scheduledFor,
-              status,
-              firedAt: now,
-              localDate,
-            },
-          },
-          { upsert: true },
-        );
-        deduped = result.upsertedCount === 0;
-      } catch (err) {
-        // Two upserts raced on the unique index: the other one won.
-        if ((err as { code?: number }).code !== 11000) throw err;
-        deduped = true;
-      }
-      event = await RoutineEvent.findOne({ routineId: routine._id, scheduledFor });
-    } else {
-      event = await RoutineEvent.create({
-        ...authId,
-        routineId: routine._id,
-        status,
-        scheduledFor: scheduledFor ?? null,
-        firedAt: now,
-        respondedAt: now,
-        localDate,
-      });
-    }
-
-    if (!deduped) {
-      // A fire restarts interval timers; so does drinking water manually.
-      if (fired || (status === "done" && routine.schedule.type === "interval")) {
-        routine.lastTriggeredAt = now;
-      }
-      if (routine.snoozedUntil && routine.snoozedUntil <= now) routine.snoozedUntil = null;
-      routine.nextFireAt = routineNextFire(routine, ctx, now);
-      await routine.save();
-    }
+    const { deduped, event } =
+      (status === "pending" || status === "missed") && scheduledFor
+        ? await recordFire(routine, scheduledFor, status, ctx)
+        : await recordManualLog(routine, status, scheduledFor ?? null, ctx);
 
     return NextResponse.json(
       {

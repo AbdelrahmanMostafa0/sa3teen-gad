@@ -1,4 +1,4 @@
-import Redis from "ioredis";
+import type Redis from "ioredis";
 import { logger } from "./logger";
 
 export interface RateLimitResult {
@@ -109,26 +109,6 @@ export function withFailOpen(limiter: RateLimiter): RateLimiter {
       }
     },
   };
-}
-
-let redisClient: Redis | null = null;
-
-export function getRedis(): Redis | null {
-  const url = process.env.REDIS_URL;
-  if (!url) return null;
-  if (!redisClient) {
-    redisClient = new Redis(url, {
-      maxRetriesPerRequest: 1,
-      // Queue commands while the first connection is opening, but give up
-      // fast so a dead Redis fails open instead of stalling requests.
-      enableOfflineQueue: true,
-      commandTimeout: 500,
-    });
-    redisClient.on("error", (err) =>
-      logger.warn({ err }, "redis connection error"),
-    );
-  }
-  return redisClient;
 }
 
 export function clientIp(headers: Headers): string {

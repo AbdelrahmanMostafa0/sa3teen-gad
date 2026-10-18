@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
-import { env } from "./env";
+import { baseEnv } from "./env";
 import { logger } from "./logger";
 
 const connect = async () => {
-  const { MONGODB_URI, MONGODB_DB } = env();
+  const { MONGODB_URI, MONGODB_DB } = baseEnv();
 
   // 1 = connected, 2 = connecting: reuse the existing connection
   const connectionState = mongoose.connection.readyState;

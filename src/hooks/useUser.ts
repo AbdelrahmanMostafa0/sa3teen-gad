@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState, AppDispatch } from "@/store/store";
-import { fetchUser, logout, setStatus } from "@/store/features/userSlice";
+import { fetchUser, logout } from "@/store/features/userSlice";
 import { useRouter } from "next/navigation";
 import { updateProfile } from "@/services/profile";
 import Cookies from "js-cookie";
@@ -24,7 +24,6 @@ export const useUser = () => {
     status,
     userType,
   } = useSelector((state: RootState) => state.User);
-  const token = Cookies.get("token");
 
   useEffect(() => {
     if (!hasFetched && !loading) {

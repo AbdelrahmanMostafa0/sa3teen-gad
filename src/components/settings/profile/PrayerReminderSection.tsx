@@ -32,7 +32,7 @@ export default function PrayerReminderSection({ onUpdate, loading }: PrayerRemin
     const [isEditing, setIsEditing] = useState(false);
 
     const handleSave = async () => {
-        const updates: any = {
+        const updates: Partial<SettingsType['prayerReminder']> = {
             enabled,
             preReminderMinutes,
             preReminderEnabled,

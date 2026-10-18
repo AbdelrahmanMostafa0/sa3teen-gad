@@ -7,7 +7,7 @@ interface UpdateUserData {
 }
 
 interface UseUpdateUserReturn {
-  updateUser: (data: UpdateUserData) => Promise<any>;
+  updateUser: (data: UpdateUserData) => Promise<unknown>;
   loading: boolean;
   error: string | null;
 }

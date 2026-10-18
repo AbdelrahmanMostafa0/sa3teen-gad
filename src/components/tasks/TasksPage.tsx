@@ -2,17 +2,11 @@
 
 
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import axios from "axios";
-import TaskCard from "@/components/tasks/TaskCard";
+import { useState, useCallback, useRef } from "react";
 import TaskFilters, { FilterType } from "@/components/tasks/TaskFilters";
-import { FiCheckCircle, FiChevronLeft, FiChevronRight, FiLoader } from "react-icons/fi";
-import { motion, AnimatePresence } from "motion/react";
-import { ITask } from "@/types/tasks";
-import { Button } from "@/components/ui/button";
+import { FiCheckCircle } from "react-icons/fi";
 import CreateTaskForm from "./CreateTaskForm";
 import TaskPagination from "./render-tasks/TaskPagination";
-import TaskCardSkeleton from "./TaskCardSkeleton";
 import IncompletedTasks, { IncompletedTasksRef } from "./render-tasks/IncompletedTasks";
 import AllTaks, { AllTaksRef } from "./render-tasks/AllTaks";
 import CompletedTasks from "./render-tasks/CompletedTasks";
@@ -28,8 +22,7 @@ interface PaginationData {
 }
 
 export default function TasksPage() {
-    const [tasks, setTasks] = useState<ITask[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading] = useState(true);
     const [filter, setFilter] = useState<FilterType>("all");
     const [pagination, setPagination] = useState<PaginationData>({
         total: 0,
@@ -41,7 +34,7 @@ export default function TasksPage() {
     });
 
     // Use Redux actions
-    const { createTask, deleteTask, updateTask, createPostLoading } = useTasksActions();
+    const { createTask, createPostLoading } = useTasksActions();
 
     // Create refs for task list components
     const allTasksRef = useRef<AllTaksRef>(null);
@@ -84,7 +77,7 @@ export default function TasksPage() {
                     </h2>
                     <CreateTaskForm
                         createTask={createTask}
-                        setLoading={(loading) => { }}
+                        setLoading={() => { }}
                         onSuccess={(newTask) => {
                             // Add the new task to both AllTasks and IncompletedTasks
                             allTasksRef.current?.addTask(newTask);

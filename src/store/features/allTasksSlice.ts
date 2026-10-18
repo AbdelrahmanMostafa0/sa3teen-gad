@@ -81,7 +81,7 @@ const allTasksSlice = createSlice({
     removeTask: (state, action: { payload: string }) => {
       state.tasks = state.tasks.filter(
         (task) =>
-          task.id !== action.payload && (task as any)._id !== action.payload,
+          task.id !== action.payload && task._id !== action.payload,
       );
     },
     resetAllTasks: (state) => {
@@ -120,7 +120,6 @@ const allTasksSlice = createSlice({
         state.loading = true;
       })
       .addCase(postTask.fulfilled, (state, action) => {
-        const filteredTasks = state.tasks.filter((task) => !!task.id);
         state.loading = false;
         state.tasks.unshift(action.payload);
       })
@@ -137,7 +136,7 @@ const allTasksSlice = createSlice({
         const index = state.tasks.findIndex(
           (task) =>
             task.id === action.payload.id ||
-            (task as any)._id === (action.payload.id || action.payload._id),
+            task._id === (action.payload.id || action.payload._id),
         );
         if (index !== -1) {
           state.tasks[index] = action.payload;

@@ -5,12 +5,10 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { BarChart3, Clock, TrendingUp, Calendar, Sparkles, X } from "lucide-react";
+import { BarChart3, Clock, TrendingUp, Calendar } from "lucide-react";
 import { dismissAnalyticsPrompt } from "@/utils/analytics-prompt";
 
 interface AnalyticsPromptModalProps {

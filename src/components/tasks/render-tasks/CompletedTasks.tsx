@@ -10,7 +10,7 @@ interface CompletedTasksProps {
     createLoading?: boolean;
 }
 
-const CompletedTasks = ({ createLoading }: CompletedTasksProps) => {
+const CompletedTasks = ({}: CompletedTasksProps) => {
     const [loading, setLoading] = useState(false);
     const [tasks, setTasks] = useState<ITask[]>([]);
     const [hasFetched, setHasFetched] = useState(false);

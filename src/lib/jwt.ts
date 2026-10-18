@@ -1,6 +1,5 @@
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET;
+import { env } from "./env";
 
 export interface JWTPayload {
   userId: string;
@@ -9,20 +8,14 @@ export interface JWTPayload {
 }
 
 export function generateToken(payload: JWTPayload): string {
-  if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET is not defined in environment variables");
-  }
-  return jwt.sign(payload, JWT_SECRET as string, {
+  return jwt.sign(payload, env().JWT_SECRET, {
     expiresIn: "30d",
   });
 }
 
 export function verifyToken(token: string): JWTPayload | null {
-  if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET is not defined in environment variables");
-  }
   try {
-    const decoded = jwt.verify(token, JWT_SECRET as string);
+    const decoded = jwt.verify(token, env().JWT_SECRET);
     return decoded as JWTPayload;
   } catch (error) {
     console.error("JWT verification failed:", error);

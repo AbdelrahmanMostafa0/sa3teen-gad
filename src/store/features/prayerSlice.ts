@@ -1,4 +1,3 @@
-import { PrayerTimesType } from "./../../types/prayers";
 import { createSlice } from "@reduxjs/toolkit";
 type PrayerTime = {
   name: "Fajr" | "Sunrise" | "Dhuhr" | "Asr" | "Maghrib" | "Isha";

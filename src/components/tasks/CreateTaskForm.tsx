@@ -16,7 +16,7 @@ interface TaskFormData {
 interface CreateTaskFormProps {
     onSuccess?: (newTask: ITask) => void;
     setLoading?: (loading: boolean) => void;
-    createTask?: (task: ITask) => Promise<any>;
+    createTask?: (task: ITask) => Promise<ITask | undefined>;
 }
 
 const CreateTaskForm = ({ onSuccess, setLoading, createTask }: CreateTaskFormProps) => {

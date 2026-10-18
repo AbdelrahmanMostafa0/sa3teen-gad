@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle, XCircle } from "lucide-react";
 import ProfileSection from "./profile/ProfileSection";
 import TimerSettingsSection from "./profile/TimerSettingsSection";
@@ -8,9 +8,9 @@ import WaterReminderSection from "./profile/WaterReminderSection";
 import PrayerReminderSection from "./profile/PrayerReminderSection";
 import LocationSection from "./profile/LocationSection";
 import UIPreferencesSection from "./profile/UIPreferencesSection";
-import TaskSettingsSection from "./profile/TaskSettingsSection";
 import { useUser } from "@/hooks/useUser";
 import useUpdateSettings from "@/hooks/useUpdateSettings";
+import { DeepPartial, SettingsType } from "@/types/user";
 
 export default function UserProfileSettings() {
   const { user } = useUser();
@@ -19,16 +19,15 @@ export default function UserProfileSettings() {
     getUserSettings,
     updateSettings,
     loading: updateSettingsLoading,
-    error: updateSettingsError,
   } = useUpdateSettings();
   // useEffect(() => {
   //   getUserSettings();
   // }, []);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const handleUpdate = async (data: any) => {
+  const handleUpdate = async (data: DeepPartial<SettingsType>) => {
     try {
-      await updateSettings(data);
+      await updateSettings(data as Partial<SettingsType>);
       setSuccessMessage("تم حفظ التغييرات بنجاح");
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (error) {

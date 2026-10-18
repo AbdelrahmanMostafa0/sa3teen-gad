@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { ISubtask } from "@/types/tasks";
-import { TbPlus, TbTrash, TbCheck } from "react-icons/tb";
+import { TbPlus, TbTrash } from "react-icons/tb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";

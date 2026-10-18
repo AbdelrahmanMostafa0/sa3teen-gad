@@ -1,10 +1,13 @@
+# syntax=docker/dockerfile:1
 # Reminders worker. Build from the repo root:
 #   docker build -f worker/Dockerfile -t sa3teen-gad-worker .
 
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
+# The cache mount keeps downloaded packages across builds and failed attempts.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=5 --fetch-retry-maxtimeout=120000
 COPY tsconfig.json ./
 COPY src ./src
 COPY worker ./worker

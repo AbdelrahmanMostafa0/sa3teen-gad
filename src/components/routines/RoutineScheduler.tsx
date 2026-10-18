@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/store/store";
 import {
@@ -21,6 +22,7 @@ const MISSED_AFTER_MS = 15 * 60_000;
 const MAX_DEFER_MS = 3 * 60 * 60_000;
 const AUTO_HIDE_MS = 2 * 60_000;
 const REFRESH_WHEN_STALE_MS = 30 * 60_000;
+const PRESENCE_INTERVAL_MS = 30_000;
 
 function playSound(src: string) {
   const audio = new Audio(src);
@@ -74,6 +76,25 @@ export default function RoutineScheduler() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [dispatch, lastFetchedAt]);
+
+  // Heartbeat so the push worker knows a tab is open (and whether a focus
+  // session is running) and leaves delivery to this tab.
+  useEffect(() => {
+    const focusEndsAt = running?.type === "focus" ? running.endsAt : null;
+    const beat = () => axios.post("/api/presence", { focusEndsAt }).catch(() => {});
+    beat();
+    const id = setInterval(beat, PRESENCE_INTERVAL_MS);
+    const leave = () =>
+      navigator.sendBeacon?.(
+        "/api/presence",
+        new Blob([JSON.stringify({ leaving: true })], { type: "application/json" }),
+      );
+    window.addEventListener("pagehide", leave);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [running]);
 
   const dueAt = useCallback(
     (routine: RoutineDTO): number | null => {

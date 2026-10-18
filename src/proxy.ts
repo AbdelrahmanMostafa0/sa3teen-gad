@@ -3,10 +3,10 @@ import {
   clientIp,
   createMemoryRateLimiter,
   createRedisRateLimiter,
-  getRedis,
   withFailOpen,
   type RateLimiter,
 } from "@/lib/rate-limit";
+import { getRedis } from "@/lib/redis";
 
 const RATE_LIMIT = 100;
 const WINDOW = 30_000; // 30 seconds

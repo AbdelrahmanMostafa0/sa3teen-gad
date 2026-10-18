@@ -52,6 +52,27 @@ Reminders built for people who spend long hours at a laptop: drink water, rest y
 - **Timezone & DST correct**: a pure scheduling engine (`src/shared/schedule`) computes fire times in the user's zone; prayer times are calculated server-side with [adhan](https://github.com/batoulapps/adhan-js) from geocoded coordinates
 - Existing users' old water/prayer reminder settings are migrated to routines automatically on first load
 
+### 📲 Push Notifications & Background Worker
+
+Reminders reach you even when the site is closed, on desktop and on mobile (installed PWA on iOS 16.4+).
+
+- **Web Push** (VAPID) through the service worker, with **Done / Snooze** buttons that answer the reminder straight from the notification
+- **Reminders worker** (`worker/`): a separate Node service using **BullMQ + Redis**. It scans for due routines every 30 s and schedules delayed delivery jobs with idempotent ids
+- **Tabs first, push as fallback**: open tabs send a presence heartbeat, and the worker gives them a grace period (or waits for the focus session to end) before pushing, so you never get the same reminder twice
+- Retries with exponential backoff, failed jobs kept for inspection, graceful shutdown, `/healthz`, and a password-protected **Bull Board** dashboard
+- Bundled with esbuild into a single file; small multi-stage **Docker** image (`worker/Dockerfile`)
+
+Design rationale: [docs/adr/0001-reminder-delivery.md](docs/adr/0001-reminder-delivery.md)
+
+```
+ Browser tab ──heartbeat──▶ Redis (presence)           Push service (FCM/APNs/Mozilla)
+     │  ▲                       ▲                                   ▲
+     │  └─ in-page reminder     │                                   │ encrypted payload
+     ▼                          │                                   │
+ Next.js API ──writes──▶ MongoDB (routines, events) ◀── Worker (BullMQ: scan / deliver / maintenance)
+                     unique (routineId, scheduledFor) = one delivery per fire
+```
+
 ### 👤 Guest User Handling
 
 The application provides a seamless experience for visitors without requiring immediate registration.
@@ -115,6 +136,10 @@ if (prevOrder !== null && nextOrder !== null) {
 - **[DNDKit ](https://dndkit.com/)** - Drag and drop library
 - **[TypeScript](https://www.typescriptlang.org/)** - Type safety
 - **[Redux Toolkit](https://redux-toolkit.js.org/)** - State management
+- **[MongoDB](https://www.mongodb.com/) + [Mongoose](https://mongoosejs.com/)** - Database
+- **[Redis](https://redis.io/) + [BullMQ](https://docs.bullmq.io/)** - Rate limiting, presence, background jobs
+- **[web-push](https://github.com/web-push-libs/web-push)** - Web Push (VAPID)
+- **[Vitest](https://vitest.dev/)** - Unit and integration tests, run in GitHub Actions
 
 ### Styling & UI
 
@@ -203,6 +228,22 @@ MONGODB_TEST_URI=mongodb://localhost:27017 npm test
 ```
 
 Copy `.env.example` to `.env` first; environment variables are validated at startup.
+
+### Running the reminders worker
+
+```bash
+# Generate VAPID keys once and put them in .env (web app and worker)
+npx web-push generate-vapid-keys
+
+npm run worker:dev                           # on the host, with hot TS via tsx
+docker compose --profile worker up -d        # or as a container
+
+# Production bundle / image
+npm run worker:build && npm run worker:start
+docker build -f worker/Dockerfile -t sa3teen-gad-worker .
+```
+
+Set `BULL_BOARD_PASSWORD` to enable the queue dashboard at `http://localhost:8080/admin/queues`.
 
 ### Deploying this version
 

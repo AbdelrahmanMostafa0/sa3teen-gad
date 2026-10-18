@@ -1,4 +1,6 @@
-# Local infrastructure. `docker compose up -d` then `npm run dev`.
+# Local infrastructure: `docker compose up -d` then `npm run dev`.
+# Add the reminders worker with `docker compose --profile worker up -d`
+# (or run it on the host with `npm run worker:dev`).
 services:
   mongo:
     image: mongo:7
@@ -22,6 +24,25 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       retries: 5
+
+  worker:
+    profiles: ["worker"]
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   mongo-data:

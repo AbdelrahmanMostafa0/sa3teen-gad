@@ -1,14 +1,8 @@
-import { AuthenticatedRequest } from "@/lib/middlewares/authMiddleware";
 import { ITask } from "@/types/tasks";
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 
-// Get Authentication Context
-export function getAuthContext(req: AuthenticatedRequest) {
-  const { userId, guestId } = req.user;
-  const authId = userId ? { userId } : { guestId };
-  return { userId, guestId, authId };
-}
+export { getAuthContext } from "@/lib/auth-context";
 
 // Standard Error Handler
 export function handleError(error: unknown, message: string = "حدث خطأ ما") {

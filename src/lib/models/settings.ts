@@ -1,9 +1,17 @@
 import { SettingsType } from "@/types/user";
 import { Schema, model, models } from "mongoose";
+import { CALCULATION_METHODS } from "@/shared/prayer/prayerTimes";
+import { DEFAULT_QUIET_HOURS, DEFAULT_WORK_SCHEDULE } from "@/shared/routines/next";
 export interface ISettings extends SettingsType {
   _id: string;
   userId?: string | null;
   guestId?: string | null;
+  /**
+   * When the user's routines were first created. Documents from before
+   * routines existed don't have this key at all, which is how the legacy
+   * water/prayer reminders get migrated (see seedRoutinesIfNeeded).
+   */
+  routinesSeededAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,12 +26,10 @@ const SettingsSchema = new Schema<ISettings>(
   {
     userId: {
       type: String,
-      index: true,
       default: null,
     },
     guestId: {
       type: String,
-      index: true,
       default: null,
     },
 
@@ -60,7 +66,27 @@ const SettingsSchema = new Schema<ISettings>(
     location: {
       country: { type: String, default: "EGY" },
       city: { type: String, default: "Cairo" },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      method: { type: String, enum: [...CALCULATION_METHODS, null], default: null },
     },
+
+    timezone: { type: String, default: null },
+
+    workSchedule: {
+      enabled: { type: Boolean, default: DEFAULT_WORK_SCHEDULE.enabled },
+      days: { type: [Number], default: () => [...DEFAULT_WORK_SCHEDULE.days] },
+      start: { type: String, default: DEFAULT_WORK_SCHEDULE.start },
+      end: { type: String, default: DEFAULT_WORK_SCHEDULE.end },
+    },
+
+    quietHours: {
+      enabled: { type: Boolean, default: DEFAULT_QUIET_HOURS.enabled },
+      start: { type: String, default: DEFAULT_QUIET_HOURS.start },
+      end: { type: String, default: DEFAULT_QUIET_HOURS.end },
+    },
+
+    routinesSeededAt: { type: Date, default: null },
 
     ui: {
       prayerTimesPosition: {
@@ -74,6 +100,18 @@ const SettingsSchema = new Schema<ISettings>(
     timestamps: true,
     strict: "throw",
   },
+);
+
+// One settings document per user / guest. Partial so the null side of the
+// pair doesn't collide. Run `npm run migrate:dedupe-settings` before deploying
+// if older duplicate documents exist, or the index build will fail.
+SettingsSchema.index(
+  { userId: 1 },
+  { unique: true, partialFilterExpression: { userId: { $type: "string" } } },
+);
+SettingsSchema.index(
+  { guestId: 1 },
+  { unique: true, partialFilterExpression: { guestId: { $type: "string" } } },
 );
 
 SettingsSchema.pre("validate", function () {

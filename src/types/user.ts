@@ -1,3 +1,7 @@
+import type { QuietHours, WorkSchedule } from "@/shared/schedule/types";
+import type { CalculationMethodName } from "@/shared/prayer/prayerTimes";
+import { DEFAULT_QUIET_HOURS, DEFAULT_WORK_SCHEDULE } from "@/shared/routines/next";
+
 // Export prayer name type for use across the app
 export type PrayerName = "Fajr" | "Dhuhr" | "Asr" | "Maghrib" | "Isha";
 export type DeepPartial<T> = {
@@ -30,11 +34,17 @@ export const defaultSettings: SettingsType = {
   location: {
     country: "EGY",
     city: "Cairo",
+    latitude: null,
+    longitude: null,
+    method: null,
   },
   ui: {
     prayerTimesPosition: "top",
   },
   homeTaskFilter: "all_time",
+  timezone: null,
+  workSchedule: DEFAULT_WORK_SCHEDULE,
+  quietHours: DEFAULT_QUIET_HOURS,
 };
 export interface SettingsType {
   timers: {
@@ -61,11 +71,19 @@ export interface SettingsType {
   location: {
     country: string;
     city: string;
+    /** Geocoded from city/country on the server for prayer-time calculation. */
+    latitude?: number | null;
+    longitude?: number | null;
+    method?: CalculationMethodName | null;
   };
   ui: {
     prayerTimesPosition: "top" | "left" | "right";
   };
   homeTaskFilter: "today" | "week" | "month" | "all_time";
+  /** IANA zone, set from the browser on first load. */
+  timezone: string | null;
+  workSchedule: WorkSchedule;
+  quietHours: QuietHours;
 }
 export interface IUser {
   _id: string;

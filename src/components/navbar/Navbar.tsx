@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 // import { Clock } from "lucide-react";
 import { FiCheckSquare } from "react-icons/fi";
-import { Home, Settings2 } from "lucide-react";
+import { HeartPulse, Home, Settings2 } from "lucide-react";
 import { UserDropdown } from "./UserDropdown";
 import { BiTask } from "react-icons/bi";
 // import { Button } from "../ui/button";
@@ -59,6 +59,18 @@ const Navbar = () => {
               المهام
             </Link>
             <Link
+              href="/routines"
+              className={cn(
+                "text-sm flex items-center gap-2 font-medium transition-colors",
+                pathname === "/routines"
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground hover:text-primary"
+              )}
+            >
+              <HeartPulse className="w-4 h-4" />
+              روتيني
+            </Link>
+            <Link
               href="/settings"
               className={cn(
                 "text-sm flex items-center gap-2 font-medium transition-colors",
@@ -93,7 +105,13 @@ const Navbar = () => {
           <FiCheckSquare className="w-6 h-6" />
           <span className="text-xs mt-1">المهام</span>
         </Link>
-
+        <Link
+          href="/routines"
+          className="flex flex-col items-center text-primary hover:text-primary/80 transition-colors"
+        >
+          <HeartPulse className="w-6 h-6" />
+          <span className="text-xs mt-1">روتيني</span>
+        </Link>
         <Link
           href="/settings"
           className="flex flex-col items-center text-primary hover:text-primary/80 transition-colors"

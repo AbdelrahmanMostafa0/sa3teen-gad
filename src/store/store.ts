@@ -6,6 +6,7 @@ import userReducer from "./features/userSlice";
 import allTasksReducer from "./features/allTasksSlice";
 import timerReducer from "./features/timerSlice";
 import pomodoroReducer from "./features/pomodoroSlice";
+import routinesReducer from "./features/routinesSlice";
 
 const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ const store = configureStore({
     AllTasks: allTasksReducer,
     Timer: timerReducer,
     Pomodoro: pomodoroReducer,
+    Routines: routinesReducer,
   },
 });
 

@@ -1,5 +1,5 @@
 import { getMySettings } from "@/services/profile";
-import { SettingsType, defaultSettings, PrayerName } from "@/types/user";
+import { SettingsType, defaultSettings } from "@/types/user";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 const initialState: SettingsType = defaultSettings;
@@ -28,40 +28,6 @@ const settingsSlice = createSlice({
     updateLongBreakDuration: (state, action) => {
       state.timers.longBreakDuration = action.payload;
     },
-    // Water reminder reducers
-    updateWaterReminder: (state, action) => {
-      state.waterReminder.enabled = action.payload;
-    },
-    updateWaterReminderInterval: (state, action) => {
-      state.waterReminder.interval = action.payload;
-    },
-    // Prayer reminder reducers
-    toggleGlobalPrayerReminder: (state, action) => {
-      state.prayerReminder.enabled = action.payload;
-    },
-    updatePreReminderMinutes: (state, action) => {
-      state.prayerReminder.preReminderMinutes = action.payload;
-    },
-    togglePreReminder: (state, action) => {
-      state.prayerReminder.preReminderEnabled = action.payload;
-    },
-    toggleAtTimeReminder: (state, action) => {
-      state.prayerReminder.atTimeReminderEnabled = action.payload;
-    },
-    toggleIndividualPrayerPreReminder: (
-      state,
-      action: { payload: { prayer: PrayerName; enabled: boolean } },
-    ) => {
-      const { prayer, enabled } = action.payload;
-      state.prayerReminder.perPrayer[prayer].pre = enabled;
-    },
-    toggleIndividualPrayerAtTimeReminder: (
-      state,
-      action: { payload: { prayer: PrayerName; enabled: boolean } },
-    ) => {
-      const { prayer, enabled } = action.payload;
-      state.prayerReminder.perPrayer[prayer].atTime = enabled;
-    },
     // Location reducers
     updateLocation: (
       state,
@@ -86,15 +52,7 @@ export const {
   updateFocusDuration,
   updateShortBreakDuration,
   updateLongBreakDuration,
-  updateWaterReminderInterval,
-  updateWaterReminder,
   updateSettings,
-  updatePreReminderMinutes,
-  toggleGlobalPrayerReminder,
-  togglePreReminder,
-  toggleAtTimeReminder,
-  toggleIndividualPrayerPreReminder,
-  toggleIndividualPrayerAtTimeReminder,
   updatePrayerTimesPosition,
   updateLocation,
 } = settingsSlice.actions;

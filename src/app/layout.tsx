@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 import ReduxProvider from "@/providers/ReduxProvider";
 import Navbar from "@/components/navbar/Navbar";
-import DrinkWater from "@/components/reminders/DrinkWater";
 import { TimeProvider } from "@/context/TimeContext";
 import { ThemeProvider } from "@/components/theme-provider";
-import PrayerReminder from "@/components/reminders/PrayerReminder";
+import RoutineScheduler from "@/components/routines/RoutineScheduler";
 import Footer from "@/components/Footer";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
@@ -53,8 +52,7 @@ export default function RootLayout({
               <LoadingWrapper>
                 <TimeProvider>
                   <Navbar />
-                  <PrayerReminder />
-                  <DrinkWater />
+                  <RoutineScheduler />
                   {children}
                   <Footer />
                 </TimeProvider>

@@ -86,3 +86,22 @@ export async function loginWithGoogle(
     );
   }
 }
+
+const post = async (url: string, body: object): Promise<AuthResponse> => {
+  try {
+    return (await axios.post<AuthResponse>(url, body)).data;
+  } catch (error) {
+    const answer = axios.isAxiosError(error) && error.response?.data;
+    return answer?.message
+      ? answer
+      : { success: false, message: "حصلت مشكلة. جرّب تاني كمان شوية" };
+  }
+};
+
+/** Asks for a password reset email. */
+export const forgotPassword = (email: string) =>
+  post("/api/auth/forgot-password", { email });
+
+/** Saves a new password with the token from the email, and signs in. */
+export const resetPassword = (token: string, password: string) =>
+  post("/api/auth/reset-password", { token, password });

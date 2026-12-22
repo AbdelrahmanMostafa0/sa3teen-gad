@@ -3,15 +3,13 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
-import welcomeArt from "@/assets/art/welcome.webp";
-import { PawTrail } from "@/components/PawTrail";
-import { Sheet, SplitPage, TitlePoster } from "@/components/Poster";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useUser } from "@/hooks/useUser";
 import { login, register } from "@/lib/auth";
 import { loginSchema, registerSchema } from "@/lib/validators/auth/credentials.validator";
 import { RootState } from "@/store/store";
+import { AuthField } from "./AuthField";
+import { AuthPage } from "./AuthPage";
 import GoogleLoginButton from "./GoogleLoginButton";
 
 const COPY = {
@@ -74,16 +72,7 @@ const AuthForm = ({ kind }: { kind: "login" | "register" }) => {
   };
 
   return (
-    <SplitPage>
-      <TitlePoster
-        room="welcome"
-        title={copy.title}
-        art={welcomeArt}
-        backdrop={<PawTrail route="login" />}
-        artClassName="h-[62%] lg:h-[62%]"
-      />
-      <Sheet wide>
-        <div className="mx-auto max-w-md">
+    <AuthPage title={copy.title}>
       {hasGuestTasks && (
         <p className="text-muted-foreground">
           المهام اللي كتبتها هتفضل معاك في حسابك
@@ -93,40 +82,33 @@ const AuthForm = ({ kind }: { kind: "login" | "register" }) => {
       <form onSubmit={submit} noValidate className="mt-4 space-y-6">
         {FIELDS.filter(
           (field) => kind === "register" || !("registerOnly" in field),
-        ).map(({ name, label, type, autoComplete }) => {
-          const problem = fieldErrors[name]?.[0];
-          return (
-            <div key={name}>
-              <label htmlFor={name} className="block font-semibold">
-                {label}
-              </label>
-              <Input
-                id={name}
-                name={name}
-                type={type}
-                dir={name === "fullName" ? "auto" : "ltr"}
-                autoComplete={
-                  name === "password" && kind === "register"
-                    ? "new-password"
-                    : autoComplete
-                }
-                value={values[name]}
-                disabled={busy}
-                aria-invalid={!!problem}
-                aria-describedby={problem ? `${name}-error` : undefined}
-                onChange={(event) => {
-                  setValues({ ...values, [name]: event.target.value });
-                  setFieldErrors({ ...fieldErrors, [name]: [] });
-                }}
-              />
-              {problem && (
-                <p id={`${name}-error`} className="mt-1.5 text-sm text-destructive">
-                  {problem}
-                </p>
-              )}
-            </div>
-          );
-        })}
+        ).map(({ name, label, type, autoComplete }) => (
+          <AuthField
+            key={name}
+            name={name}
+            label={label}
+            type={type}
+            dir={name === "fullName" ? "auto" : "ltr"}
+            autoComplete={
+              name === "password" && kind === "register" ? "new-password" : autoComplete
+            }
+            value={values[name]}
+            disabled={busy}
+            problem={fieldErrors[name]?.[0]}
+            onChange={(event) => {
+              setValues({ ...values, [name]: event.target.value });
+              setFieldErrors({ ...fieldErrors, [name]: [] });
+            }}
+          />
+        ))}
+        {kind === "login" && (
+          <Link
+            href="/forgot-password"
+            className="-mt-3 inline-block py-1 text-sm underline underline-offset-4"
+          >
+            نسيت الباسورد؟
+          </Link>
+        )}
         {error && (
           <p role="alert" className="font-semibold text-destructive">
             {error}
@@ -148,9 +130,7 @@ const AuthForm = ({ kind }: { kind: "login" | "register" }) => {
           {copy.other}
         </Link>
       </p>
-        </div>
-      </Sheet>
-    </SplitPage>
+    </AuthPage>
   );
 };
 

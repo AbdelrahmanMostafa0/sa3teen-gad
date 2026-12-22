@@ -1,32 +1,65 @@
 import { AuthenticatedRequest } from "@/lib/middlewares/authMiddleware";
 import { NextResponse } from "next/server";
+import { isValidObjectId } from "mongoose";
 import connect from "@/lib/db";
 import PomodoroSession from "@/lib/models/pomodoro";
 import { createPomodoroSchema } from "@/lib/validators/pomodoro/pomodoro.validator";
+import { IPomodoroSession } from "@/types/pomodoro";
+
+type Context = { params: Promise<{ id: string }> };
+
+const fail = (message: string, status: number) =>
+  NextResponse.json({ success: false, message }, { status });
+
+const toResponse = (session: IPomodoroSession) => ({
+  id: session._id,
+  type: session.type,
+  duration: session.duration,
+  startedAt: session.startedAt,
+  endedAt: session.endedAt,
+  completed: session.completed,
+  terminated: session.isTerminated,
+  totalPausedTime: session.totalPausedTime,
+  timeSpent: session.timeSpent,
+});
+
+const openPause = (session: IPomodoroSession) => {
+  const last = session.pauses[session.pauses.length - 1];
+  return last && !last.end ? last : null;
+};
+
+/** Ends the running pause, if any, and adds it to the paused total. */
+const closePause = (session: IPomodoroSession, now: Date) => {
+  const pause = openPause(session);
+  if (!pause) return false;
+  pause.end = now;
+  session.totalPausedTime += (now.getTime() - pause.start.getTime()) / 60000;
+  return true;
+};
+
+/** Whole minutes actually worked, never more than the planned duration. */
+const minutesSpent = (session: IPomodoroSession, now: Date) => {
+  const pause = openPause(session);
+  const until = pause ? pause.start : now;
+  const elapsed =
+    (until.getTime() - session.startedAt.getTime()) / 60000 -
+    session.totalPausedTime;
+  return Math.min(session.duration, Math.max(0, Math.floor(elapsed)));
+};
 
 export const createPomodoroHandler = async (req: AuthenticatedRequest) => {
   try {
-    // Check if user is authenticated (not a guest)
     if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لإنشاء جلسة بومودورو",
-        },
-        { status: 401 },
-      );
+      return fail("يجب تسجيل الدخول لإنشاء جلسة بومودورو", 401);
     }
 
-    // Parse and validate request body
-    const body = await req.json();
-    const validationResult = createPomodoroSchema.safeParse(body);
-
-    if (!validationResult.success) {
+    const validation = createPomodoroSchema.safeParse(await req.json());
+    if (!validation.success) {
       return NextResponse.json(
         {
           success: false,
           message: "البيانات المدخلة غير صحيحة",
-          errors: validationResult.error.flatten().fieldErrors,
+          errors: validation.error.flatten().fieldErrors,
         },
         { status: 400 },
       );
@@ -34,699 +67,158 @@ export const createPomodoroHandler = async (req: AuthenticatedRequest) => {
 
     await connect();
 
-    // Create the Pomodoro session
-    const pomodoroSession = await PomodoroSession.create({
+    const now = new Date();
+    const session = await PomodoroSession.create({
       userId: req.user.userId,
-      type: validationResult.data.type,
-      duration: validationResult.data.duration,
-      startedAt: new Date(),
-      lastPing: new Date(),
-      completed: false,
-      pauses: [],
-      totalPausedTime: 0,
-      timeSpent: 0,
+      type: validation.data.type,
+      duration: validation.data.duration,
+      startedAt: now,
+      lastPing: now,
     });
 
     return NextResponse.json(
-      {
-        success: true,
-        message: "تم إنشاء جلسة البومودورو بنجاح",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
+      { success: true, session: toResponse(session) },
       { status: 201 },
     );
   } catch (error) {
     console.error("Error creating Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء إنشاء جلسة البومودورو",
-      },
-      { status: 500 },
-    );
+    return fail("حدث خطأ أثناء إنشاء جلسة البومودورو", 500);
   }
 };
 
-export const pingPomodoroHandler = async (
-  req: AuthenticatedRequest,
-  context?: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await context!.params;
-    // Check if user is authenticated (not a guest)
-    if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لإنشاء جلسة بومودورو",
-        },
-        { status: 401 },
-      );
-    }
+/**
+ * Loads the caller's open session, applies `change` and saves it.
+ * `change` returns an error message to reject the update.
+ */
+const updateSession =
+  (change: (session: IPomodoroSession, now: Date) => string | void) =>
+  async (req: AuthenticatedRequest, context?: Context) => {
+    try {
+      if (!req.user.userId) return fail("يجب تسجيل الدخول أولاً", 401);
 
-    await connect();
+      const { id } = await context!.params;
+      if (!isValidObjectId(id)) {
+        return fail("جلسة البومودورو غير موجودة", 404);
+      }
 
-    // Create the Pomodoro session
-    const pomodoroSession = await PomodoroSession.findById(id);
-    if (!pomodoroSession) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو غير موجودة",
-        },
-        { status: 404 },
-      );
-    }
-    if (pomodoroSession.userId !== req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا يمكن تحديث جلسة البومودورو",
-        },
-        { status: 403 },
-      );
-    }
-    if (pomodoroSession.completed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو مكتملة",
-        },
-        { status: 400 },
-      );
-    }
-    pomodoroSession.lastPing = new Date();
+      await connect();
+      const session = await PomodoroSession.findById(id);
 
-    // Calculate timeSpent
-    const now = new Date();
-    let effectivePausedTimeMin = pomodoroSession.totalPausedTime;
-    const lastPause = pomodoroSession.pauses[pomodoroSession.pauses.length - 1];
-    if (lastPause && !lastPause.end) {
-      effectivePausedTimeMin +=
-        (now.getTime() - lastPause.start.getTime()) / 60000;
-    }
-    pomodoroSession.timeSpent = Math.max(
-      0,
-      Math.floor(
-        (now.getTime() - pomodoroSession.startedAt.getTime()) / 60000 -
-          effectivePausedTimeMin,
-      ),
-    );
+      if (!session) return fail("جلسة البومودورو غير موجودة", 404);
+      if (session.userId !== req.user.userId) {
+        return fail("لا يمكن تحديث جلسة البومودورو", 403);
+      }
+      if (session.completed) return fail("جلسة البومودورو مكتملة", 400);
 
-    await pomodoroSession.save();
-    return NextResponse.json(
-      {
-        success: true,
-        message: "تم تحديث جلسة البومودورو بنجاح",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error creating Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء إنشاء جلسة البومودورو",
-      },
-      { status: 500 },
-    );
-  }
-};
-
-export const pausePomodoroHandler = async (
-  req: AuthenticatedRequest,
-  context?: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await context!.params;
-    // Check if user is authenticated (not a guest)
-    if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لإنشاء جلسة بومودورو",
-        },
-        { status: 401 },
-      );
-    }
-
-    await connect();
-
-    // Create the Pomodoro session
-    const pomodoroSession = await PomodoroSession.findById(id);
-    if (!pomodoroSession) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو غير موجودة",
-        },
-        { status: 404 },
-      );
-    }
-    if (pomodoroSession.userId !== req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا يمكن تحديث جلسة البومودورو",
-        },
-        { status: 403 },
-      );
-    }
-    if (pomodoroSession.completed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو مكتملة",
-        },
-        { status: 400 },
-      );
-    }
-    if (
-      pomodoroSession.pauses.length > 0 &&
-      !pomodoroSession.pauses[pomodoroSession.pauses.length - 1].end
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو متوقفة بالفعل",
-        },
-        { status: 400 },
-      );
-    }
-    pomodoroSession.pauses.push({
-      start: new Date(),
-    });
-    pomodoroSession.lastPing = new Date();
-
-    // Calculate timeSpent before adding the new pause or just use the current time
-    const now = new Date();
-    pomodoroSession.timeSpent = Math.max(
-      0,
-      Math.floor(
-        (now.getTime() - pomodoroSession.startedAt.getTime()) / 60000 -
-          pomodoroSession.totalPausedTime,
-      ),
-    );
-
-    await pomodoroSession.save();
-    return NextResponse.json(
-      {
-        success: true,
-        message: "تم تحديث جلسة البومودورو بنجاح",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error pausing Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء إيقاف جلسة البومودورو",
-      },
-      { status: 500 },
-    );
-  }
-};
-
-export const resumePomodoroHandler = async (
-  req: AuthenticatedRequest,
-  context?: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await context!.params;
-    // Check if user is authenticated
-    if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لاستئناف جلسة بومودورو",
-        },
-        { status: 401 },
-      );
-    }
-
-    await connect();
-
-    const pomodoroSession = await PomodoroSession.findById(id);
-
-    if (!pomodoroSession) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو غير موجودة",
-        },
-        { status: 404 },
-      );
-    }
-
-    if (pomodoroSession.userId !== req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا يمكن تحديث جلسة البومودورو",
-        },
-        { status: 403 },
-      );
-    }
-
-    if (pomodoroSession.completed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو مكتملة",
-        },
-        { status: 400 },
-      );
-    }
-
-    // Check if there are any pauses
-    if (pomodoroSession.pauses.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا توجد جلسة متوقفة لاستئنافها",
-        },
-        { status: 400 },
-      );
-    }
-
-    const lastPause = pomodoroSession.pauses[pomodoroSession.pauses.length - 1];
-
-    // Check if already resumed (end exists)
-    if (lastPause.end) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو تعمل بالفعل",
-        },
-        { status: 400 },
-      );
-    }
-
-    // Calculate pause duration in minutes
-    const now = new Date();
-    const pauseDurationMin =
-      (now.getTime() - lastPause.start.getTime()) / 60000;
-
-    // Update the pause end time
-    lastPause.end = now;
-
-    // Add to total paused time in minutes
-    pomodoroSession.totalPausedTime += pauseDurationMin;
-
-    // Update last ping
-    pomodoroSession.lastPing = now;
-
-    // Calculate timeSpent
-    pomodoroSession.timeSpent = Math.max(
-      0,
-      Math.floor(
-        (now.getTime() - pomodoroSession.startedAt.getTime()) / 60000 -
-          pomodoroSession.totalPausedTime,
-      ),
-    );
-
-    await pomodoroSession.save();
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "تم استئناف جلسة البومودورو بنجاح",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          totalPausedTime: pomodoroSession.totalPausedTime,
-          pauses: pomodoroSession.pauses.length,
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error resuming Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء استئناف جلسة البومودورو",
-      },
-      { status: 500 },
-    );
-  }
-};
-
-export const completePomodoroHandler = async (
-  req: AuthenticatedRequest,
-  context?: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await context!.params;
-    // Check if user is authenticated
-    if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لإكمال جلسة بومودورو",
-        },
-        { status: 401 },
-      );
-    }
-
-    await connect();
-
-    const pomodoroSession = await PomodoroSession.findById(id);
-
-    if (!pomodoroSession) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو غير موجودة",
-        },
-        { status: 404 },
-      );
-    }
-
-    if (pomodoroSession.userId !== req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا يمكن تحديث جلسة البومودورو",
-        },
-        { status: 403 },
-      );
-    }
-
-    if (pomodoroSession.completed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو مكتملة بالفعل",
-        },
-        { status: 400 },
-      );
-    }
-
-    // If paused, complete the last pause first
-    if (
-      pomodoroSession.pauses.length > 0 &&
-      !pomodoroSession.pauses[pomodoroSession.pauses.length - 1].end
-    ) {
-      const lastPause =
-        pomodoroSession.pauses[pomodoroSession.pauses.length - 1];
       const now = new Date();
-      const pauseDurationMin =
-        (now.getTime() - lastPause.start.getTime()) / 60000;
-      lastPause.end = now;
-      pomodoroSession.totalPausedTime += pauseDurationMin;
-    }
+      const problem = change(session, now);
+      if (problem) return fail(problem, 400);
 
-    // Complete the session
-    pomodoroSession.completed = true;
-    pomodoroSession.endedAt = new Date();
-    pomodoroSession.lastPing = new Date();
-    // Set timeSpent to full duration in minutes
-    pomodoroSession.timeSpent = pomodoroSession.duration;
+      session.lastPing = now;
+      await session.save();
 
-    await pomodoroSession.save();
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "تم إكمال جلسة البومودورو بنجاح",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          endedAt: pomodoroSession.endedAt,
-          totalPausedTime: pomodoroSession.totalPausedTime,
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error completing Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء إكمال جلسة البومودورو",
-      },
-      { status: 500 },
-    );
-  }
-};
-
-export const terminatePomodoroHandler = async (
-  req: AuthenticatedRequest,
-  context?: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await context!.params;
-    // Check if user is authenticated
-    if (!req.user.userId) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لإنهاء جلسة بومودورو",
-        },
-        { status: 401 },
+        { success: true, session: toResponse(session) },
+        { status: 200 },
       );
+    } catch (error) {
+      console.error("Error updating Pomodoro session:", error);
+      return fail("حدث خطأ أثناء تحديث جلسة البومودورو", 500);
     }
+  };
 
-    await connect();
+export const pingPomodoroHandler = updateSession((session, now) => {
+  session.timeSpent = minutesSpent(session, now);
+});
 
-    const pomodoroSession = await PomodoroSession.findById(id);
+export const pausePomodoroHandler = updateSession((session, now) => {
+  if (openPause(session)) return "جلسة البومودورو متوقفة بالفعل";
+  session.timeSpent = minutesSpent(session, now);
+  session.pauses.push({ start: now });
+});
 
-    if (!pomodoroSession) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو غير موجودة",
-        },
-        { status: 404 },
-      );
-    }
+export const resumePomodoroHandler = updateSession((session, now) => {
+  if (!closePause(session, now)) return "جلسة البومودورو تعمل بالفعل";
+  session.timeSpent = minutesSpent(session, now);
+});
 
-    if (pomodoroSession.userId !== req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "لا يمكن إنهاء جلسة البومودورو",
-        },
-        { status: 403 },
-      );
-    }
+export const completePomodoroHandler = updateSession((session, now) => {
+  closePause(session, now);
+  session.completed = true;
+  session.endedAt = now;
+  session.timeSpent = session.duration;
+});
 
-    if (pomodoroSession.completed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "جلسة البومودورو منتهية بالفعل",
-        },
-        { status: 400 },
-      );
-    }
+export const terminatePomodoroHandler = updateSession((session, now) => {
+  closePause(session, now);
+  session.completed = true;
+  session.isTerminated = true;
+  session.endedAt = now;
+  session.timeSpent = minutesSpent(session, now);
+});
 
-    // If paused, complete the last pause first
-    if (
-      pomodoroSession.pauses.length > 0 &&
-      !pomodoroSession.pauses[pomodoroSession.pauses.length - 1].end
-    ) {
-      const lastPause =
-        pomodoroSession.pauses[pomodoroSession.pauses.length - 1];
-      const now = new Date();
-      const pauseDurationMin =
-        (now.getTime() - lastPause.start.getTime()) / 60000;
-      lastPause.end = now;
-      pomodoroSession.totalPausedTime += pauseDurationMin;
-    }
+const DAY = 24 * 60 * 60 * 1000;
 
-    // Terminate the session (mark as completed but it was terminated early)
-    pomodoroSession.completed = true;
-    pomodoroSession.endedAt = new Date();
-    pomodoroSession.lastPing = new Date();
-    pomodoroSession.isTerminated = true;
+/**
+ * The user's midnight, sent by the client because the server runs in UTC.
+ * Anything missing or not within the last two days falls back to server time.
+ */
+const startOfDay = (since: string | null) => {
+  const parsed = since ? new Date(since) : null;
+  const age = parsed ? Date.now() - parsed.getTime() : NaN;
+  if (parsed && age >= 0 && age <= 2 * DAY) return parsed;
 
-    // Calculate timeSpent at termination
-    const now = new Date();
-    pomodoroSession.timeSpent = Math.max(
-      0,
-      Math.floor(
-        (now.getTime() - pomodoroSession.startedAt.getTime()) / 60000 -
-          pomodoroSession.totalPausedTime,
-      ),
-    );
-
-    await pomodoroSession.save();
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "تم إنهاء جلسة البومودورو",
-        session: {
-          id: pomodoroSession._id,
-          type: pomodoroSession.type,
-          duration: pomodoroSession.duration,
-          startedAt: pomodoroSession.startedAt,
-          completed: pomodoroSession.completed,
-          endedAt: pomodoroSession.endedAt,
-          totalPausedTime: pomodoroSession.totalPausedTime,
-          terminated: true, // Flag to indicate this was terminated, not completed naturally
-          timeSpent: pomodoroSession.timeSpent,
-        },
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error terminating Pomodoro session:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء إنهاء جلسة البومودورو",
-      },
-      { status: 500 },
-    );
-  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
 };
 
 export const getTodayStatsHandler = async (req: AuthenticatedRequest) => {
   try {
-    // Check if user is authenticated
     if (!req.user.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "يجب تسجيل الدخول لعرض إحصائيات بومودورو",
-        },
-        { status: 401 },
-      );
+      return fail("يجب تسجيل الدخول لعرض إحصائيات بومودورو", 401);
     }
 
     await connect();
 
-    // Get the URL and extract query parameters
-    const url = new URL(req.url);
-    const typeFilter = url.searchParams.get("type");
+    const { searchParams } = new URL(req.url);
+    const since = startOfDay(searchParams.get("since"));
+    const runningId = searchParams.get("running");
 
-    // Validate type filter if provided
-    const validTypes = ["focus", "shortBreak", "longBreak"];
-    if (typeFilter && !validTypes.includes(typeFilter)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "نوع الجلسة غير صالح",
-          validTypes,
-        },
-        { status: 400 },
-      );
-    }
-
-    // Get start of today (midnight)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Build the query
-    const query: {
-      userId: string;
-      completed: boolean;
-      startedAt: { $gte: Date };
-      type?: string;
-    } = {
+    // Sessions abandoned by closing the app never get completed, but their
+    // pings recorded real time. Only the one still running is left out.
+    const sessions = await PomodoroSession.find({
       userId: req.user.userId,
-      completed: true,
-      startedAt: { $gte: today },
-    };
+      startedAt: { $gte: since },
+      ...(runningId && isValidObjectId(runningId)
+        ? { _id: { $ne: runningId } }
+        : {}),
+    }).select("type timeSpent duration completed isTerminated");
 
-    // Add type filter if specified
-    if (typeFilter) {
-      query.type = typeFilter;
-    }
-
-    // Aggregate total time spent
-    const sessions = await PomodoroSession.find(query).select(
-      "type timeSpent duration",
-    );
-
-    // Calculate totals
-    let totalTimeSpent = 0;
     const breakdown: Record<string, { count: number; timeSpent: number }> = {
       focus: { count: 0, timeSpent: 0 },
       shortBreak: { count: 0, timeSpent: 0 },
       longBreak: { count: 0, timeSpent: 0 },
     };
 
-    sessions.forEach((session) => {
-      totalTimeSpent += session.timeSpent || 0;
-      if (breakdown[session.type]) {
-        breakdown[session.type].count += 1;
-        breakdown[session.type].timeSpent += session.timeSpent || 0;
-      }
-    });
-
-    // Build response
-    const response: {
-      success: boolean;
-      message: string;
-      data: {
-        totalTimeSpent: number;
-        totalSessions: number;
-        date: string;
-        type?: string;
-        breakdown?: Record<string, { count: number; timeSpent: number }>;
-      };
-    } = {
-      success: true,
-      message: "تم جلب إحصائيات اليوم بنجاح",
-      data: {
-        totalTimeSpent, // in minutes
-        totalSessions: sessions.length,
-        date: today.toISOString().split("T")[0],
-      },
-    };
-
-    // Include breakdown only if no specific type filter was applied
-    if (typeFilter) {
-      response.data.type = typeFilter;
-    } else {
-      response.data.breakdown = breakdown;
+    for (const session of sessions) {
+      const entry = breakdown[session.type];
+      entry.timeSpent += Math.min(session.timeSpent || 0, session.duration);
+      if (session.completed && !session.isTerminated) entry.count += 1;
     }
 
-    return NextResponse.json(response, { status: 200 });
+    const entries = Object.values(breakdown);
+    return NextResponse.json({
+      success: true,
+      data: {
+        totalTimeSpent: entries.reduce((sum, e) => sum + e.timeSpent, 0),
+        totalSessions: entries.reduce((sum, e) => sum + e.count, 0),
+        date: since.toISOString(),
+        breakdown,
+      },
+    });
   } catch (error) {
     console.error("Error fetching today's Pomodoro stats:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "حدث خطأ أثناء جلب إحصائيات البومودورو",
-      },
-      { status: 500 },
-    );
+    return fail("حدث خطأ أثناء جلب إحصائيات البومودورو", 500);
   }
 };

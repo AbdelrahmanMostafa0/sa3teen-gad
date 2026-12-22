@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import Settings from "@/lib/models/settings";
 import { AuthenticatedRequest } from "@/lib/middlewares/authMiddleware";
 import connect from "@/lib/db";
+import {
+  toDottedPaths,
+  updateSettingsSchema,
+} from "@/lib/validators/settings/settings.validator";
 
 export async function getSettings(req: AuthenticatedRequest) {
   try {
@@ -31,17 +35,23 @@ export async function updateSettings(req: AuthenticatedRequest) {
     const { userId, guestId } = req.user;
     const body = await req.json();
 
-    delete body._id;
-    delete body.userId;
-    delete body.guestId;
-    delete body.createdAt;
-    delete body.updatedAt;
+    const validation = updateSettingsSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "البيانات المدخلة غير صحيحة",
+          errors: validation.error.flatten().fieldErrors,
+        },
+        { status: 400 },
+      );
+    }
 
     const query = userId ? { userId } : { guestId };
 
     const settings = await Settings.findOneAndUpdate(
       query,
-      { $set: body },
+      { $set: toDottedPaths(validation.data) },
       {
         new: true,
         upsert: true,

@@ -10,7 +10,7 @@ export function getAuthContext(req: AuthenticatedRequest) {
 }
 
 // Standard Error Handler
-export function handleError(error: any, message: string = "حدث خطأ ما") {
+export function handleError(error: unknown, message: string = "حدث خطأ ما") {
   console.error("Task Operation Error:", error);
   return NextResponse.json({ success: false, message }, { status: 500 });
 }
@@ -55,10 +55,10 @@ export function verifyTaskOwnership(
 }
 
 // Calculate Task Stats
-export function calculateTaskStats(statsArray: any[]) {
-  const activeCount = statsArray.find((s: any) => s._id === false)?.count || 0;
+export function calculateTaskStats(statsArray: { _id: boolean; count: number }[]) {
+  const activeCount = statsArray.find((s) => s._id === false)?.count || 0;
   const completedCount =
-    statsArray.find((s: any) => s._id === true)?.count || 0;
+    statsArray.find((s) => s._id === true)?.count || 0;
   const allCount = activeCount + completedCount;
 
   return { active: activeCount, completed: completedCount, all: allCount };
@@ -68,7 +68,7 @@ export function calculateTaskStats(statsArray: any[]) {
 export function parseTaskQueryParams(url: string) {
   const { searchParams } = new URL(url);
   const filter = searchParams.get("filter") as "active" | "completed" | null;
-  const range = (searchParams.get("range") as any) || "all_time";
+  const range = searchParams.get("range") || "all_time";
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
 
@@ -88,7 +88,7 @@ export function buildTaskQuery(
   fromParam: string | null,
   toParam: string | null,
 ) {
-  const dateQuery: any = {};
+  const dateQuery: { $gte?: Date; $lte?: Date } = {};
 
   if (fromParam || toParam) {
     if (fromParam) dateQuery.$gte = new Date(fromParam);

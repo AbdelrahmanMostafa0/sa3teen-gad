@@ -1,6 +1,7 @@
 import { AuthenticatedRequest } from "@/lib/middlewares/authMiddleware";
 import Task, { tasksResponse } from "@/lib/models/task";
 import connect from "@/lib/db";
+import { orderBetween } from "@/lib/taskOrder";
 import { NextResponse } from "next/server";
 import {
   createTaskSchema,
@@ -27,10 +28,8 @@ type TaskQuery = {
   };
 };
 
-type Range = "all_time" | "today" | "yesterday" | "week" | "month";
-
 // Constants
-const ALLOWED_RANGES: Range[] = [
+const ALLOWED_RANGES = [
   "all_time",
   "today",
   "yesterday",
@@ -179,7 +178,7 @@ export const getAllTasksHandler = async (req: AuthenticatedRequest) => {
 
     const total = await Task.countDocuments(query);
     const tasks = await Task.find(query)
-      .sort({ createdAt: -1 })
+      .sort({ completed: 1, order: -1 })
       .skip(skip)
       .limit(limit);
 
@@ -261,14 +260,18 @@ export const createTaskHandler = async (req: AuthenticatedRequest) => {
 
     await connect();
 
-    const lastTask = await Task.findOne({ ...authId }).sort({ order: -1 });
-
-    const order = lastTask ? lastTask.order + 10000 : 10000;
+    // `order` is only sent when undoing a delete, to restore the position.
+    let order = validationResult.data.order;
+    if (order === undefined) {
+      const lastTask = await Task.findOne({ ...authId }).sort({ order: -1 });
+      order = lastTask ? lastTask.order + 10000 : 10000;
+    }
 
     const task = await Task.create({
       ...validationResult.data,
       ...authId,
       order,
+      completedAt: validationResult.data.completed ? new Date() : null,
     });
 
     return NextResponse.json(
@@ -312,13 +315,21 @@ export const updateTaskHandler = async (
     const verification = verifyTaskOwnership(task, authId, "update");
     if (verification.error) return verification.error;
     const updateData = validationResult.data;
-    if (task?.completed !== updateData.completed) {
+    // An edit that doesn't mention `completed` must leave status and position alone.
+    if (
+      updateData.completed !== undefined &&
+      task?.completed !== updateData.completed
+    ) {
       if (updateData.completed) {
         updateData.completedAt = new Date();
       } else {
-        const lastTask = await Task.findOne({ ...authId }).sort({ order: -1 });
-        const order = lastTask ? lastTask.order + 10000 : 10000;
-        updateData.order = order;
+        // Reopened tasks go to the top, unless the client restores a position.
+        if (updateData.order === undefined) {
+          const lastTask = await Task.findOne({ ...authId }).sort({
+            order: -1,
+          });
+          updateData.order = lastTask ? lastTask.order + 10000 : 10000;
+        }
         updateData.completedAt = null;
       }
     }
@@ -427,21 +438,7 @@ export const reorderTaskHandler = async (
     const verification = verifyTaskOwnership(task, authId, "reorder");
     if (verification.error) return verification.error;
 
-    // Calculate new order based on neighbors
-    let newOrder: number;
-    if (prevOrder !== null && nextOrder !== null) {
-      // Insert between two tasks: use midpoint
-      newOrder = (prevOrder + nextOrder) / 2;
-    } else if (nextOrder !== null) {
-      // Insert at end (after prevTask)
-      newOrder = nextOrder + 10000;
-    } else if (prevOrder !== null) {
-      // Insert at beginning (before nextTask)
-      newOrder = prevOrder / 2;
-    } else {
-      // Only task in the list
-      newOrder = 10000;
-    }
+    const newOrder = orderBetween(prevOrder, nextOrder);
 
     const updatedTask = await Task.findByIdAndUpdate(
       id,

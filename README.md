@@ -193,6 +193,20 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser to see the app.
 
+### Environment variables
+
+Put these in `.env`:
+
+| Name | What it is for |
+| --- | --- |
+| `MONGODB_URI` | The database |
+| `JWT_SECRET` | Signs the login cookie |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google sign-in |
+| `RESEND_API_KEY` | Password reset emails, from [Resend](https://resend.com) |
+| `EMAIL_FROM` | The sender, on a domain verified in Resend: `Sa3teen Gad <hello@example.com>` |
+
+Without the last two, development prints the reset email in the terminal instead of sending it.
+
 ### Develop without touching your real data
 
 ```bash

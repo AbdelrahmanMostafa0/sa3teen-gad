@@ -1,27 +1,9 @@
-import Pomodoro from "@/components/pomodoro/Pomodoro";
-import UserTasks from "@/components/tasks/UserTasks";
 import { Metadata } from "next";
+import HomeScreen from "@/components/home/HomeScreen";
 import { generateMetadata } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({
-  title: "ساعتين جد",
-  description: "ساعتين شاى وكوباية جد وكله هيبقا تمام",
-  path: "/",
-});
+export const metadata: Metadata = generateMetadata({ path: "/" });
+
 export default function Home() {
-  return (
-    <div className="min-h-screen w-full flex flex-col items-center py-8 px-4 space-y-10 font-bold bg-gradient-to-b from-background to-background/50">
-      <div className="w-full max-w-4xl flex flex-col items-center gap-12">
-        <section className="w-full flex justify-center transform  transition-transform duration-300">
-          <Pomodoro />
-        </section>
-
-        <section className="w-full flex justify-center">
-          <UserTasks />
-        </section>
-      </div>
-
-      <div className="h-10" />
-    </div>
-  );
+  return <HomeScreen />;
 }

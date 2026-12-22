@@ -35,7 +35,8 @@ const announce = (finished: StoredTimer, late: boolean) => {
     showToast(`${message} وانت مش هنا`, { detail, tone: "timer", duration: 8000 });
     return;
   }
-  playSound(wasFocus ? "elsho8l-sho8l" : "4tbna");
+  // "شطبنا" when the work is over, "الشغل شغل" when it is time to go back to it.
+  playSound(wasFocus ? "4tbna" : "elsho8l-sho8l");
   showToast(message, { detail, tone: "timer", duration: 8000 });
   void notify(message, { body: detail, tag: `timer-${finished.runId}` });
 };

@@ -70,6 +70,7 @@ On the phone, in the light, dark and black themes:
 - Put yourself in the timer drawings instead of me, from settings
 - Copy the prompt, download the pose, and give both with your photo to an image AI
 - The background is removed in the browser before the drawing is uploaded; your photo never reaches the app
+- Stored as WebP at full size, about 100 to 200 KB each
 - Needs an account; each pose can go back to the original
 
 ### Guest User Handling

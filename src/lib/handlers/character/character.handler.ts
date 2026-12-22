@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { canStoreImages, removeImage, storeImage } from "@/lib/cloudinary";
+import { compressImage } from "@/lib/compressImage";
 import connect from "@/lib/db";
 import { AuthenticatedRequest } from "@/lib/middlewares/authMiddleware";
 import Settings from "@/lib/models/settings";
 import {
-  imageType,
+  isImage,
   MAX_IMAGE_BYTES,
   poseSchema,
 } from "@/lib/validators/settings/character.validator";
@@ -48,10 +49,13 @@ export async function putCharacter(req: AuthenticatedRequest, context?: Context)
     }
     const bytes = new Uint8Array(await req.arrayBuffer());
     if (bytes.length > MAX_IMAGE_BYTES) return refuse("الصورة كبيرة أوي", 413);
-    const type = imageType(bytes);
-    if (!type) return refuse("الملف ده مش صورة", 400);
+    const small = isImage(bytes) && (await compressImage(bytes).catch(() => null));
+    if (!small) return refuse("الملف ده مش صورة", 400);
 
-    const url = await storeImage(request.name, new Blob([bytes], { type }));
+    const url = await storeImage(
+      request.name,
+      new Blob([new Uint8Array(small)], { type: "image/webp" }),
+    );
     await savePose(request.userId, request.pose, url);
     return NextResponse.json({ success: true, url }, { status: 200 });
   } catch (error) {

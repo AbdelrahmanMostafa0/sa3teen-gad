@@ -14,19 +14,17 @@ const makeCanvas = (width: number, height: number) => {
   return { canvas, context };
 };
 
-const toBlob = (canvas: HTMLCanvasElement, type: string) =>
+const toPng = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Export failed"))),
-      type,
-      0.9,
+    canvas.toBlob((blob) =>
+      blob ? resolve(blob) : reject(new Error("Export failed")),
     ),
   );
 
 /**
  * Cuts the drawing out and puts it on a canvas the size of the original, so it
  * lands in the same place on the poster whatever shape the AI gave it.
- * Safari can't write WebP and gives a PNG instead.
+ * Stays lossless: the server compresses it once, the same way for every browser.
  */
 export const prepareCharacter = async (pose: CharacterPose, file: Blob) => {
   const bitmap = await createImageBitmap(file);
@@ -64,7 +62,7 @@ export const prepareCharacter = async (pose: CharacterPose, file: Blob) => {
     width,
     height,
   );
-  return toBlob(canvas, "image/webp");
+  return toPng(canvas);
 };
 
 /** The original as a PNG on the green the prompt asks for, as an example to copy. */
@@ -82,7 +80,7 @@ export const downloadPose = async (pose: CharacterPose) => {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, margin, margin, art.width, art.height);
 
-  const url = URL.createObjectURL(await toBlob(canvas, "image/png"));
+  const url = URL.createObjectURL(await toPng(canvas));
   const link = document.createElement("a");
   link.href = url;
   link.download = `sa3teen-gad-${pose}.png`;

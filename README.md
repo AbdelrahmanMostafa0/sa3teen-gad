@@ -65,6 +65,13 @@ On the phone, in the light, dark and black themes:
 - Light, dark and black themes
 - Turn browser notifications on from the page
 
+### Be the Main Character
+
+- Put yourself in the timer drawings instead of me, from settings
+- Copy the prompt, download the pose, and give both with your photo to an image AI
+- The background is removed in the browser before the drawing is uploaded; your photo never reaches the app
+- Needs an account; each pose can go back to the original
+
 ### Guest User Handling
 
 The application provides a seamless experience for visitors without requiring immediate registration.
@@ -204,8 +211,10 @@ Put these in `.env`:
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google sign-in |
 | `RESEND_API_KEY` | Password reset emails, from [Resend](https://resend.com) |
 | `EMAIL_FROM` | The sender, on a domain verified in Resend: `Sa3teen Gad <hello@example.com>` |
+| `CLOUDINARY_URL` | The users' own drawings, from [Cloudinary](https://cloudinary.com): `cloudinary://<api_key>:<api_secret>@<cloud_name>` |
 
-Without the last two, development prints the reset email in the terminal instead of sending it.
+Without `CLOUDINARY_URL`, development keeps the drawings in the database.
+Without the two email ones, development prints the reset email in the terminal instead of sending it.
 
 ### Develop without touching your real data
 

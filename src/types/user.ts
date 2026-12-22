@@ -1,5 +1,6 @@
 // Export prayer name type for use across the app
 export type PrayerName = "Fajr" | "Dhuhr" | "Asr" | "Maghrib" | "Isha";
+export type CharacterPose = "focus" | "shortBreak" | "longBreak";
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K];
 };
@@ -35,6 +36,7 @@ export const defaultSettings: SettingsType = {
     prayerTimesPosition: "top",
   },
   homeTaskFilter: "all_time",
+  character: { focus: null, shortBreak: null, longBreak: null },
 };
 export interface SettingsType {
   timers: {
@@ -66,6 +68,8 @@ export interface SettingsType {
     prayerTimesPosition: "top" | "left" | "right";
   };
   homeTaskFilter: "today" | "week" | "month" | "all_time";
+  /** The user's own drawing for each timer mode, or null for the original. */
+  character: Record<CharacterPose, string | null>;
 }
 export interface IUser {
   _id: string;

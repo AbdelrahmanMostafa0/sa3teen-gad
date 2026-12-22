@@ -24,6 +24,8 @@ const child = spawn(process.execPath, [next, "dev", ...process.argv.slice(2)], {
     JWT_SECRET: "local-test-only",
     // Emails are printed in the terminal instead of sent.
     RESEND_API_KEY: "",
+    // Drawings stay in the temporary database.
+    CLOUDINARY_URL: "",
   },
 });
 

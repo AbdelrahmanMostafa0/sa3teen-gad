@@ -17,6 +17,7 @@ import {
 import { formatTime12, PRAYER_LABELS } from "@/lib/prayer";
 import { RootState } from "@/store/store";
 import { PrayerName } from "@/types/user";
+import CharacterSection from "./CharacterSection";
 import LocationField from "./LocationField";
 import ProfileSection from "./ProfileSection";
 
@@ -148,6 +149,8 @@ const SettingsPage = () => {
           />
         </Row>
       </Section>
+
+      <CharacterSection />
 
       <Section title="الإشعارات">
         <NotificationRow />

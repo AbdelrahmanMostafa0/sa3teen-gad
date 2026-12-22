@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image, { StaticImageData } from "next/image";
 import { useDispatch, useSelector } from "react-redux";
 import { Pause, Play, X } from "lucide-react";
-import focusArt from "@/assets/art/focus.webp";
-import longBreakArt from "@/assets/art/long-break.webp";
-import shortBreakArt from "@/assets/art/short-break.webp";
+import CharacterArt from "@/components/CharacterArt";
 import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/components/ui/check-button";
 import { Segmented } from "@/components/ui/segmented";
@@ -35,12 +32,6 @@ const MODES: { value: TimerMode; label: string }[] = [
   { value: "shortBreak", label: "بريك قصير" },
   { value: "longBreak", label: "بريك طويل" },
 ];
-
-const ART: Record<TimerMode, StaticImageData> = {
-  focus: focusArt,
-  shortBreak: shortBreakArt,
-  longBreak: longBreakArt,
-};
 
 /** The hand comes out of the wall, so it has to touch the edge. */
 const ART_PLACE: Record<TimerMode, string> = {
@@ -219,10 +210,9 @@ const TimerPanel = ({ side }: { side: boolean }) => {
           <Digits clock={clock} outlined={status === "paused"} />
         </div>
         {/* In front of the numbers, like a figure on a poster. */}
-        <Image
+        <CharacterArt
           key={mode}
-          src={ART[mode]}
-          alt=""
+          pose={mode}
           priority
           sizes="(min-width: 1024px) 60vw, 100vw"
           className={cn(

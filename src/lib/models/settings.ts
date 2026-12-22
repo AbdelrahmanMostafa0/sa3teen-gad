@@ -69,6 +69,13 @@ const SettingsSchema = new Schema<ISettings>(
         default: "top",
       },
     },
+
+    // Only the character API writes these, so they always point to our storage.
+    character: {
+      focus: { type: String, default: null },
+      shortBreak: { type: String, default: null },
+      longBreak: { type: String, default: null },
+    },
   },
   {
     timestamps: true,

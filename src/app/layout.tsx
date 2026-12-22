@@ -1,45 +1,64 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import ReduxProvider from "@/providers/ReduxProvider";
-import Navbar from "@/components/navbar/Navbar";
-import DrinkWater from "@/components/reminders/DrinkWater";
-import { TimeProvider } from "@/context/TimeContext";
-import { ThemeProvider } from "@/components/theme-provider";
-import PrayerReminder from "@/components/reminders/PrayerReminder";
-import SyncLocalstorageDataProvider from "@/providers/SyncLocalstorageDataProvider";
-import Footer from "@/components/Footer";
+import type { Metadata, Viewport } from "next";
+import { Anton, IBM_Plex_Sans_Arabic, Lalezar } from "next/font/google";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import AppEngine from "@/components/engine/AppEngine";
+import Navbar from "@/components/navbar/Navbar";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
-import { generateMetadata as generateSEOMetadata, generateWebApplicationStructuredData } from "@/utils/seo";
-import LoadingWrapper from "@/providers/SyncLocalstorageDataProvider";
+import { ThemeProvider } from "@/components/theme-provider";
+import Toaster from "@/components/Toaster";
+import ReduxProvider from "@/providers/ReduxProvider";
+import {
+  generateMetadata as generateSEOMetadata,
+  generateWebApplicationStructuredData,
+} from "@/utils/seo";
+import "./globals.css";
 
-export const metadata: Metadata = generateSEOMetadata();
+const heading = Lalezar({
+  subsets: ["arabic", "latin"],
+  weight: "400",
+  variable: "--font-heading",
+});
+const timer = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-timer",
+});
+const body = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+});
+
+export const metadata: Metadata = {
+  ...generateSEOMetadata(),
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, title: "ساعتين جد", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e63e2b" },
+    { media: "(prefers-color-scheme: dark)", color: "#9f2718" },
+  ],
+};
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" suppressHydrationWarning>
-      <head>
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#0a0a0a" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="ساعتين جد" />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+    <html
+      lang="ar"
+      dir="rtl"
+      className={`${heading.variable} ${timer.variable} ${body.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-dvh flex-col pb-16 lg:pb-0">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(generateWebApplicationStructuredData()),
           }}
         />
-      </head>
-      <body
-        dir="rtl"
-        className="bg-background text-foreground transition-colors duration-300 md:pb-0 pb-16"
-      >
         <GoogleOAuthProvider
           clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}
         >
@@ -51,15 +70,10 @@ export default function RootLayout({
               disableTransitionOnChange
               themes={["light", "dark", "black"]}
             >
-              <LoadingWrapper>
-                <TimeProvider>
-                  <Navbar />
-                  <PrayerReminder />
-                  <DrinkWater />
-                  {children}
-                  <Footer />
-                </TimeProvider>
-              </LoadingWrapper>
+              <AppEngine />
+              <Navbar />
+              <div className="flex-1">{children}</div>
+              <Toaster />
             </ThemeProvider>
           </ReduxProvider>
         </GoogleOAuthProvider>

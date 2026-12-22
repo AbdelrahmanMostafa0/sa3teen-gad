@@ -1,106 +1,71 @@
 "use client";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-// import { format } from "date-fns";
-// import { useTime } from "@/context/TimeContext";
-import { ModeToggle } from "../mode-toggle";
-import Image from "next/image";
+
 import Link from "next/link";
-// import { Clock } from "lucide-react";
-import { FiCheckSquare } from "react-icons/fi";
-import { Home, Settings2 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ListChecks, SlidersHorizontal, Timer } from "lucide-react";
+import { ModeToggle } from "@/components/mode-toggle";
+import { cn } from "@/lib/utils";
 import { UserDropdown } from "./UserDropdown";
-import { BiTask } from "react-icons/bi";
-// import { Button } from "../ui/button";
+
+const LINKS = [
+  { href: "/", label: "المؤقت", Icon: Timer },
+  { href: "/tasks", label: "المهام", Icon: ListChecks },
+  { href: "/settings", label: "الإعدادات", Icon: SlidersHorizontal },
+];
 
 const Navbar = () => {
   const pathname = usePathname();
-  // const time = useTime();
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-colors duration-300">
-        <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-8">
-          <div className=" flex items-center gap-3 md:gap-6">
-            <Link href="/" className="flex items-center gap-2">
-              <Image
-                src="/logo.png"
-                width={45}
-                height={45}
-                alt="ساعتين جد logo"
-                className="drop-shadow-md hover:scale-105 transition-transform duration-300"
-              />
-              {/* <h1 className="text-2xl font-bold">ساعتين جد</h1> */}
-            </Link>
-          </div>
-          <div className="hidden md:flex items-center gap-6">
-            <Link
-              href="/"
-              className={cn(
-                "text-sm flex items-center gap-2 font-medium transition-colors",
-                pathname === "/"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-primary"
-              )}
-            >
-              <Home className="w-4 h-4" />
-              الرئيسية
-            </Link>
-            <Link
-              href="/tasks"
-              className={cn(
-                "text-sm flex items-center gap-2 font-medium transition-colors",
-                pathname === "/tasks"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-primary"
-              )}
-            >
-              <BiTask className="w-4 h-4" />
-              المهام
-            </Link>
-            <Link
-              href="/settings"
-              className={cn(
-                "text-sm flex items-center gap-2 font-medium transition-colors",
-                pathname === "/settings"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-primary"
-              )}
-            >
-              <Settings2 className="w-4 h-4" />
-              الإعدادات
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <ModeToggle />
-            <UserDropdown />
-          </div>
+      {/* Lies over the page: the wide part on the poster, the rest on the sheet. */}
+      <header className="absolute inset-x-0 top-0 z-40 flex h-16 text-on-room lg:fixed lg:grid lg:grid-cols-[minmax(0,1fr)_var(--sheet)]">
+        <div className="flex flex-1 items-center gap-10 px-5 sm:px-8 lg:px-10">
+          <Link href="/" className="font-display text-3xl leading-none">
+            ساعتين جد
+          </Link>
+          <nav aria-label="الصفحات" className="hidden gap-7 lg:flex">
+            {LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center font-semibold decoration-2 underline-offset-8 hover:underline",
+                  pathname === href && "underline",
+                )}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center justify-end gap-1 px-3 sm:px-6 lg:[html:has([data-sheet])_&]:border-s-[1.5px] lg:[html:has([data-sheet])_&]:border-line lg:[html:has([data-sheet])_&]:bg-background lg:[html:has([data-sheet])_&]:text-foreground">
+          <ModeToggle />
+          <UserDropdown />
         </div>
       </header>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border/40 bg-background/95 backdrop-blur flex justify-around py-3">
-        <Link
-          href="/"
-          className="flex flex-col items-center text-primary hover:text-primary/80 transition-colors"
-        >
-          <Home className="w-6 h-6" />
-          <span className="text-xs mt-1">الرئيسية</span>
-        </Link>
-        <Link
-          href="/tasks"
-          className="flex flex-col items-center text-primary hover:text-primary/80 transition-colors"
-        >
-          <FiCheckSquare className="w-6 h-6" />
-          <span className="text-xs mt-1">المهام</span>
-        </Link>
-
-        <Link
-          href="/settings"
-          className="flex flex-col items-center text-primary hover:text-primary/80 transition-colors"
-        >
-          <Settings2 className="w-6 h-6" />
-          <span className="text-xs mt-1">الإعدادات</span>
-        </Link>
+      <nav
+        aria-label="الصفحات"
+        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t-[1.5px] bg-background px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
+      >
+        {LINKS.map(({ href, label, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            className={cn(
+              "flex min-h-12 w-28 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold",
+              pathname === href
+                ? "bg-foreground text-background"
+                : "text-muted-foreground",
+            )}
+          >
+            <Icon size={20} />
+            {label}
+          </Link>
+        ))}
       </nav>
     </>
   );

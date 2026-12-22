@@ -1,200 +1,236 @@
 @import "tailwindcss";
-/* @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wccght@100;200;300;400;500;600;700&display=swap"); */
 
+/* Follow the theme chosen in the app, not only the operating system's. */
+@custom-variant dark (&:is(.dark *, .black *));
+
+/*
+ * Every page is a poster next to a sheet of paper. The poster ("room") is one
+ * flat colour with a huge headline and an illustration; the sheet is where you
+ * work. Thin ink lines, no boxes, no shadows.
+ */
 @layer base {
   :root {
-    --background: hsl(39, 54%, 93%); /* #FEECD2 - Warm Beige */
-    --foreground: hsl(215, 28%, 17%); /* Dark Slate */
-
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(215, 28%, 17%);
-
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(215, 28%, 17%);
-
-    --primary: hsl(215, 28%, 17%); /* Dark Slate */
-    --primary-foreground: hsl(0, 0%, 98%);
-
-    --secondary: hsl(39, 30%, 85%); /* Lighter Beige */
-    --secondary-foreground: hsl(215, 28%, 17%);
-
-    --muted: hsl(39, 30%, 85%);
-    --muted-foreground: hsl(215, 16%, 47%);
-
-    --accent: hsl(39, 30%, 85%);
-    --accent-foreground: hsl(215, 28%, 17%);
-
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-
-    --border: hsl(215, 14%, 85%);
-    --input: hsl(215, 14%, 85%);
-    --ring: hsl(215, 28%, 17%);
-
-    --radius: 0.5rem;
+    color-scheme: light;
+    --background: #f4efe6;
+    --foreground: #141414;
+    --muted: #e6dfd1;
+    --muted-foreground: #625c52;
+    --line: #141414;
+    --hairline: #14141433;
+    --marker: #f5b82e;
+    --on-marker: #141414;
+    --destructive: #b3261e;
+    --sheet: 29rem;
+    --room: var(--background);
+    --on-room: var(--foreground);
+    --headline: var(--foreground);
+    --grid: transparent;
+    /* The wall colour, a shade deeper. */
+    --paw: oklch(from var(--room) calc(l - 0.075) c h);
   }
-
   .dark {
-    --background: hsl(222, 47%, 11%); /* Deep Blue/Slate */
-    --foreground: hsl(210, 40%, 98%);
-
-    --card: hsl(222, 47%, 13%); /* Slightly lighter than bg */
-    --card-foreground: hsl(210, 40%, 98%);
-
-    --popover: hsl(222, 47%, 13%);
-    --popover-foreground: hsl(210, 40%, 98%);
-
-    --primary: hsl(210, 40%, 98%);
-    --primary-foreground: hsl(222, 47%, 11%);
-
-    --secondary: hsl(217, 32%, 17%);
-    --secondary-foreground: hsl(210, 40%, 98%);
-
-    --muted: hsl(217, 32%, 17%);
-    --muted-foreground: hsl(215, 20%, 65%);
-
-    --accent: hsl(217, 32%, 17%);
-    --accent-foreground: hsl(210, 40%, 98%);
-
-    --destructive: hsl(0, 62%, 30%);
-    --destructive-foreground: hsl(210, 40%, 98%);
-
-    --border: hsl(217, 32%, 17%);
-    --input: hsl(217, 32%, 17%);
-    --ring: hsl(212, 26%, 83%);
+    color-scheme: dark;
+    --background: #191715;
+    --foreground: #f4efe6;
+    --muted: #2c2925;
+    --muted-foreground: #b3aa9b;
+    --line: #f4efe6;
+    --hairline: #f4efe62e;
+    --destructive: #ff9384;
+  }
+  .black {
+    color-scheme: dark;
+    --background: #000;
+    --foreground: #f4efe6;
+    --muted: #1d1b19;
+    --muted-foreground: #a69d8f;
+    --line: #f4efe6;
+    --hairline: #f4efe62e;
+    --destructive: #ff9384;
   }
 
-  .black {
-    --background: hsl(0, 0%, 0%); /* Pure Black */
-    --foreground: hsl(0, 0%, 95%);
+  /* The room is declared inside the page, but the header needs it too. */
+  :root:has([data-room="focus"]) {
+    --room: #e63e2b;
+    --on-room: #141414;
+    --headline: #fff8ec;
+    --grid: #14141499;
+  }
+  :root:has([data-room="shortBreak"]) {
+    --room: #9dbfcd;
+    --on-room: #141414;
+    --headline: #141414;
+  }
+  :root:has([data-room="longBreak"]) {
+    --room: #1458ad;
+    --on-room: #fff8ec;
+    --headline: #ffa3c0;
+  }
+  :root:has([data-room="tasks"]) {
+    --room: #1c7a57;
+    --on-room: #fff8ec;
+    --headline: #fff8ec;
+  }
+  :root:has([data-room="settings"]) {
+    --room: #f5b82e;
+    --on-room: #141414;
+    --headline: #141414;
+  }
+  :root:has([data-room="welcome"]) {
+    --room: #f58fb0;
+    --on-room: #141414;
+    --headline: #141414;
+  }
+  :root:has([data-sheet="wide"]) {
+    --sheet: 50%;
+  }
 
-    --card: hsl(0, 0%, 5%); /* Slightly lighter than pure black */
-    --card-foreground: hsl(0, 0%, 95%);
+  .dark:has([data-room]) {
+    --on-room: #f4efe6;
+    --headline: #f4efe6;
+  }
+  .dark:has([data-room="focus"]) {
+    --room: #9f2718;
+    --grid: #14141480;
+  }
+  .dark:has([data-room="shortBreak"]) {
+    --room: #31586a;
+  }
+  .dark:has([data-room="longBreak"]) {
+    --room: #0f3c78;
+    --headline: #ffa3c0;
+  }
+  .dark:has([data-room="tasks"]) {
+    --room: #12503a;
+  }
+  .dark:has([data-room="settings"]) {
+    --room: #7d5806;
+  }
+  .dark:has([data-room="welcome"]) {
+    --room: #8c3a57;
+  }
 
-    --popover: hsl(0, 0%, 5%);
-    --popover-foreground: hsl(0, 0%, 95%);
-
-    --primary: hsl(0, 0%, 95%);
-    --primary-foreground: hsl(0, 0%, 0%);
-
-    --secondary: hsl(0, 0%, 10%);
-    --secondary-foreground: hsl(0, 0%, 95%);
-
-    --muted: hsl(0, 0%, 10%);
-    --muted-foreground: hsl(0, 0%, 60%);
-
-    --accent: hsl(0, 0%, 10%);
-    --accent-foreground: hsl(0, 0%, 95%);
-
-    --destructive: hsl(0, 62%, 30%);
-    --destructive-foreground: hsl(0, 0%, 95%);
-
-    --border: hsl(0, 0%, 15%);
-    --input: hsl(0, 0%, 15%);
-    --ring: hsl(0, 0%, 83%);
+  /* True black for OLED: the colour moves from the wall to the lettering. */
+  .black:has([data-room]) {
+    --paw: #2b2724;
+    --room: #000;
+    --on-room: #f4efe6;
+  }
+  .black:has([data-room="focus"]) {
+    --headline: #ff5a45;
+    --grid: #ff5a4540;
+  }
+  .black:has([data-room="shortBreak"]) {
+    --headline: #a9d2e3;
+  }
+  .black:has([data-room="longBreak"]) {
+    --headline: #ffa3c0;
+  }
+  .black:has([data-room="tasks"]) {
+    --headline: #4cc497;
+  }
+  .black:has([data-room="settings"]) {
+    --headline: #f5b82e;
+  }
+  .black:has([data-room="welcome"]) {
+    --headline: #f58fb0;
   }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-line: var(--line);
+  --color-hairline: var(--hairline);
+  --color-marker: var(--marker);
+  --color-on-marker: var(--on-marker);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-room: var(--room);
+  --color-on-room: var(--on-room);
+  --color-headline: var(--headline);
+  --color-paw: var(--paw);
+  --font-sans: var(--font-body), "Segoe UI", Tahoma, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), sans-serif;
+  --font-digits: var(--font-timer), Impact, sans-serif;
+  --animate-pop: pop 160ms ease-out;
+  --animate-rise: rise 220ms ease-out;
+  --animate-print: print 200ms ease-out backwards;
+  --animate-enter: enter 450ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes print {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes enter {
+  from {
+    translate: 0 14%;
+    opacity: 0;
+  }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-line;
   }
   body {
-    @apply bg-background text-foreground;
-    font-family: "IBM Plex Sans Arabic", sans-serif;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
   }
 }
 
-.rotate-clockwise {
-  animation: rotate-clockwise 15s linear infinite;
+/* The wall. Lines are tiles, drawn only where a room sets --grid. */
+@utility room {
+  color: var(--on-room);
+  background-color: var(--room);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 6.5rem 6.5rem;
+  /* Puts a tile line on the edge of the prayer strip, not through the text. */
+  background-position: 50% 1.3rem;
 }
 
-.rotate-counterclockwise {
-  animation: rotate-counterclockwise 15s linear infinite;
-}
-
-@keyframes rotate-clockwise {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes rotate-counterclockwise {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
-}
-
-.minimal-scrollbar {
+@utility scrollbar-slim {
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--foreground) / 0.15) transparent;
+  scrollbar-color: var(--muted-foreground) transparent;
 }
 
-.minimal-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.minimal-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 4px 0;
-}
-
-.minimal-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(var(--foreground) / 0.12);
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  transition: all 0.2s ease;
-}
-
-.minimal-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--foreground) / 0.25);
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.dark .minimal-scrollbar {
-  scrollbar-color: hsl(var(--foreground) / 0.2) transparent;
-}
-
-.dark .minimal-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(var(--foreground) / 0.15);
-}
-
-.dark .minimal-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--foreground) / 0.3);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }

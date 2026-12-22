@@ -1,22 +1,36 @@
-import * as React from "react"
+import * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
-    return (
-      <input
-        type={type}
-        className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm text-black",
-          className
-        )}
-        ref={ref}
-        {...props}
-      />
-    )
-  }
-)
-Input.displayName = "Input"
+const fieldStyle =
+  "w-full rounded-none border-b-[1.5px] bg-transparent px-1 text-lg placeholder:text-muted-foreground focus-visible:border-b-[3px] focus-visible:outline-none disabled:opacity-60 aria-invalid:border-destructive";
 
-export { Input }
+/** With `dir="auto"` the browser treats an empty field as left-to-right. */
+const direction = (dir?: string, value?: unknown) =>
+  dir === "auto" && !value ? "rtl" : dir;
+
+const Input = ({
+  className,
+  dir,
+  ...props
+}: React.ComponentProps<"input">) => (
+  <input
+    dir={direction(dir, props.value)}
+    className={cn(fieldStyle, "h-12", className)}
+    {...props}
+  />
+);
+
+const Textarea = ({
+  className,
+  dir,
+  ...props
+}: React.ComponentProps<"textarea">) => (
+  <textarea
+    dir={direction(dir, props.value)}
+    className={cn(fieldStyle, "scrollbar-slim min-h-24 py-3", className)}
+    {...props}
+  />
+);
+
+export { Input, Textarea };

@@ -36,10 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e63e2b" },
-    { media: "(prefers-color-scheme: dark)", color: "#9f2718" },
-  ],
+  themeColor: "#e63e2b",
 };
 
 export default function RootLayout({
@@ -65,7 +62,7 @@ export default function RootLayout({
           <ReduxProvider>
             <ThemeProvider
               attribute="class"
-              defaultTheme="system"
+              defaultTheme="light"
               enableSystem
               disableTransitionOnChange
               themes={["light", "dark", "black"]}

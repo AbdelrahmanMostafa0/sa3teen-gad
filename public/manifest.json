@@ -1,27 +1,36 @@
 {
   "name": "ساعتين جد",
   "short_name": "ساعتين جد",
-  "description": "ساعتين شاى وكوباية جد وكله هيبقا تمام",
+  "description": "ساعتين شاي وكوباية جد وكله هيبقى تمام",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f0e4",
-  "theme_color": "#f7f0e4",
+  "background_color": "#e63e2b",
+  "theme_color": "#e63e2b",
   "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "categories": ["productivity", "utilities"],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "lang": "ar",
   "dir": "rtl"
 }

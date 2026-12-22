@@ -4,11 +4,11 @@ import { Metadata } from "next";
 export const SITE_CONFIG = {
   name: "ساعتين جد",
   nameEn: "Sa3teen Gad",
-  description: "ساعتين شاى وكوباية جد وكله هيبقا تمام",
+  description: "ساعتين شاي وكوباية جد وكله هيبقى تمام",
   descriptionEn:
     "Productivity app with Pomodoro timer, task management, and prayer times",
   url: "https://sa3teen-gad.vercel.app",
-  ogImage: "/banners/readme-banner.png",
+  ogImage: "/banners/share.png",
   locale: "ar_EG",
   localeAlternate: "en_US",
   keywords: [

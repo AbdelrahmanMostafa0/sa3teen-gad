@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUser } from "@/hooks/useUser";
 import { login, register } from "@/lib/auth";
+import { loginSchema, registerSchema } from "@/lib/validators/auth/credentials.validator";
 import { RootState } from "@/store/store";
 import GoogleLoginButton from "./GoogleLoginButton";
 
@@ -49,11 +50,19 @@ const AuthForm = ({ kind }: { kind: "login" | "register" }) => {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setBusy(true);
     setError("");
+    const checked = (kind === "login" ? loginSchema : registerSchema).safeParse(values);
+    if (!checked.success) {
+      const problems: Record<string, string[]> = checked.error.flatten().fieldErrors;
+      setFieldErrors(problems);
+      const first = FIELDS.find(({ name }) => problems[name]);
+      if (first) event.currentTarget.querySelector<HTMLInputElement>(`#${first.name}`)?.focus();
+      return;
+    }
     setFieldErrors({});
+    setBusy(true);
     const result = await (kind === "login" ? login(values) : register(values));
     if (result.success) {
       await enter();

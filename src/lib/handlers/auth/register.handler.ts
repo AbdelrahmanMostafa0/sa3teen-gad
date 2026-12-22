@@ -1,22 +1,11 @@
 import connect from "@/lib/db";
 import { startSession } from "@/lib/session";
 import User from "@/lib/models/user";
+import { registerSchema } from "@/lib/validators/auth/credentials.validator";
 import { defaultSettings } from "@/types/user";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-const registerSchema = z.object({
-  fullName: z
-    .string()
-    .min(2, "الاسم يجب أن يكون حرفين على الأقل")
-    .max(100, "الاسم طويل جداً"),
-  email: z
-    .string()
-    .min(1, "البريد الإلكتروني مطلوب")
-    .email("البريد الإلكتروني غير صحيح")
-    .toLowerCase(),
-  password: z.string().min(6, "كلمة المرور يجب أن تكون 6 أحرف على الأقل"),
-});
+
 export const registerHandler = async (req: NextRequest) => {
   try {
     const body = await req.json();

@@ -1,17 +1,10 @@
 import connect from "@/lib/db";
 import { startSession } from "@/lib/session";
 import User from "@/lib/models/user";
+import { loginSchema } from "@/lib/validators/auth/credentials.validator";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, "البريد الإلكتروني مطلوب")
-    .email("البريد الإلكتروني غير صحيح")
-    .toLowerCase(),
-  password: z.string().min(6, "كلمة المرور يجب أن تكون 6 أحرف على الأقل"),
-});
+
 export const loginHandler = async (req: NextRequest) => {
   try {
     const body = await req.json();
@@ -84,7 +77,6 @@ export const loginHandler = async (req: NextRequest) => {
       updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
     };
-
 
     const response = NextResponse.json(
       {

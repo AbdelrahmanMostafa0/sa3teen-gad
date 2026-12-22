@@ -7,10 +7,7 @@ import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { ThemeProvider } from "@/components/theme-provider";
 import Toaster from "@/components/Toaster";
 import ReduxProvider from "@/providers/ReduxProvider";
-import {
-  generateMetadata as generateSEOMetadata,
-  generateWebApplicationStructuredData,
-} from "@/utils/seo";
+import { SITE_CONFIG } from "@/utils/seo";
 import "./globals.css";
 
 const heading = Lalezar({
@@ -30,7 +27,12 @@ const body = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  ...generateSEOMetadata(),
+  metadataBase: new URL(SITE_CONFIG.url),
+  title: { default: SITE_CONFIG.title, template: `%s | ${SITE_CONFIG.name}` },
+  description: SITE_CONFIG.description,
+  applicationName: SITE_CONFIG.name,
+  twitter: { card: "summary_large_image" },
+  robots: { "max-image-preview": "large", "max-snippet": -1 },
   manifest: "/manifest.json",
   appleWebApp: { capable: true, title: "ساعتين جد", statusBarStyle: "default" },
 };
@@ -50,12 +52,6 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col pb-16 lg:pb-0">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(generateWebApplicationStructuredData()),
-          }}
-        />
         <GoogleOAuthProvider
           clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}
         >

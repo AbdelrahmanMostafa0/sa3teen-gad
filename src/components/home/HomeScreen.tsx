@@ -17,6 +17,7 @@ const HomeScreen = () => {
 
   return (
     <SplitPage>
+      <h1 className="sr-only">ساعتين جد: مؤقت بومودورو ومهام ومواقيت الصلاة</h1>
       <Poster
         room={mode}
         className={cn(

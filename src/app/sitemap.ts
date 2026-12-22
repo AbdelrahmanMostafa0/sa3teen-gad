@@ -1,38 +1,12 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { SITE_CONFIG } from "@/utils/seo";
 
+/**
+ * Only pages meant for search results. No `lastModified`: these are app screens
+ * without a real date, and a made-up one teaches search engines to ignore it.
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://sa3teen-gad.vercel.app";
-
-  return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/tasks`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/settings`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/login`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/register`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.3,
-    },
-  ];
+  return ["/", "/tasks", "/register", "/login"].map((path) => ({
+    url: `${SITE_CONFIG.url}${path}`,
+  }));
 }

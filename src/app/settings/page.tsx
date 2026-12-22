@@ -1,13 +1,13 @@
 
 import SettingsPage from "@/components/settings/SettingsPage";
 import { Metadata } from "next";
-import { generateMetadata } from "@/utils/seo";
+import { pageMetadata } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({
-  title: "ساعتين جد - الإعدادات",
+export const metadata: Metadata = pageMetadata({
+  title: "الإعدادات",
   description: "تخصيص إعدادات التطبيق. اضبط مؤقت البومودورو، أوقات الصلاة، والتذكيرات حسب احتياجاتك",
   path: "/settings",
-  noIndex: true, // Settings pages typically shouldn't be indexed
+  noIndex: true,
 });
 const page = () => {
   return <SettingsPage />;

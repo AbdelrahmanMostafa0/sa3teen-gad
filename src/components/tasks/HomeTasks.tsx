@@ -15,7 +15,7 @@ const HomeTasks = () => {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-4xl">الكلام على إيه؟</h1>
+      <h2 className="text-4xl">الكلام على إيه؟</h2>
       <AddTask />
       <TaskList sortable />
     </section>

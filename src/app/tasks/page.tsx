@@ -1,10 +1,11 @@
 import TasksPage from "@/components/tasks/TasksPage";
 import { Metadata } from "next";
-import { generateMetadata } from "@/utils/seo";
+import { pageMetadata } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({
-  title: "ساعتين جد - المهام",
-  description: "إدارة المهام اليومية بكفاءة. نظم مهامك، تتبع تقدمك، وحقق أهدافك",
+export const metadata: Metadata = pageMetadata({
+  title: "المهام",
+  description:
+    "اكتب مهام يومك، قسّمها لخطوات صغيرة، ورتّبها بالسحب، واختار واحدة تركّز عليها مع مؤقت البومودورو.",
   path: "/tasks",
 });
 const page = () => {

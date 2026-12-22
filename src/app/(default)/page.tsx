@@ -1,9 +1,15 @@
 import { Metadata } from "next";
 import HomeScreen from "@/components/home/HomeScreen";
-import { generateMetadata } from "@/utils/seo";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata, siteGraph } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({ path: "/" });
+export const metadata: Metadata = pageMetadata({ path: "/" });
 
 export default function Home() {
-  return <HomeScreen />;
+  return (
+    <>
+      <JsonLd data={siteGraph()} />
+      <HomeScreen />
+    </>
+  );
 }

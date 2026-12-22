@@ -1,9 +1,11 @@
 import { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
-import { generateMetadata } from "@/utils/seo";
+import { pageMetadata } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({
-  title: "ساعتين جد - تسجيل الدخول",
+export const metadata: Metadata = pageMetadata({
+  title: "تسجيل الدخول",
+  description:
+    "سجّل دخولك في ساعتين جد بالإيميل أو بحساب جوجل، وكمّل مهامك وجلسات التركيز من أي جهاز.",
   path: "/login",
 });
 

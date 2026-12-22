@@ -1,173 +1,106 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 
-// Site-wide SEO configuration
 export const SITE_CONFIG = {
   name: "ساعتين جد",
   nameEn: "Sa3teen Gad",
-  description: "ساعتين شاي وكوباية جد وكله هيبقى تمام",
-  descriptionEn:
-    "Productivity app with Pomodoro timer, task management, and prayer times",
-  url: "https://sa3teen-gad.vercel.app",
-  ogImage: "/banners/share.png",
-  locale: "ar_EG",
-  localeAlternate: "en_US",
-  keywords: [
-    "ساعتين جد",
-    "بومودورو",
-    "إدارة المهام",
-    "إنتاجية",
-    "مؤقت",
-    "pomodoro",
-    "productivity",
-    "task management",
-    "timer",
-    "prayer times",
-    "أوقات الصلاة",
-  ],
+  title: "ساعتين جد | مؤقت بومودورو ومهام ومواقيت الصلاة",
+  description:
+    "مؤقت بومودورو بالعربي مع قايمة مهام ومواقيت الصلاة وتذكير بشرب المية. مجاني، وتقدر تبدأ من غير حساب. ساعتين شاي وكوباية جد وكله هيبقى تمام.",
+  url: "https://sa3teengad.site",
 } as const;
 
-interface GenerateMetadataOptions {
+interface PageOptions {
+  /** Without the site's name, which the layout adds. Leave out for the home page. */
   title?: string;
   description?: string;
-  keywords?: string[];
-  path?: string;
-  image?: string;
+  path: string;
   noIndex?: boolean;
-  type?: "website" | "article";
 }
 
 /**
- * Generate comprehensive metadata for a page
- * @param options - Metadata configuration options
- * @returns Complete Next.js Metadata object
+ * All of a page's own metadata. Next.js replaces `openGraph` as a whole instead
+ * of merging it, so every page has to get the complete object from here.
  */
-export function generateMetadata(
-  options: GenerateMetadataOptions = {},
-): Metadata {
-  const {
-    title = SITE_CONFIG.name,
-    description = SITE_CONFIG.description,
-    keywords = SITE_CONFIG.keywords,
-    path = "",
-    image = SITE_CONFIG.ogImage,
-    noIndex = false,
-    type = "website",
-  } = options;
-
-  const url = `${SITE_CONFIG.url}${path}`;
-  const fullImageUrl = image.startsWith("http")
-    ? image
-    : `${SITE_CONFIG.url}${image}`;
-
-  return {
-    title,
+export const pageMetadata = ({
+  title,
+  description = SITE_CONFIG.description,
+  path,
+  noIndex,
+}: PageOptions): Metadata => ({
+  ...(title && { title }),
+  description,
+  alternates: { canonical: path },
+  openGraph: {
+    type: "website",
+    siteName: SITE_CONFIG.name,
+    locale: "ar_EG",
+    url: path,
+    title: title ? `${title} | ${SITE_CONFIG.name}` : SITE_CONFIG.title,
     description,
-    keywords: keywords.join(", "),
-    metadataBase: new URL(SITE_CONFIG.url),
-    alternates: {
-      canonical: url,
-    },
-    openGraph: {
-      title,
-      description,
-      url,
-      siteName: SITE_CONFIG.name,
-      images: [
-        {
-          url: fullImageUrl,
-          width: 1200,
-          height: 630,
-          alt: `${SITE_CONFIG.name} - ${SITE_CONFIG.nameEn}`,
-        },
-      ],
-      locale: SITE_CONFIG.locale,
-      type,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [fullImageUrl],
-    },
-    robots: noIndex
-      ? {
-          index: false,
-          follow: false,
-        }
-      : {
-          index: true,
-          follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            "max-video-preview": -1,
-            "max-image-preview": "large",
-            "max-snippet": -1,
-          },
-        },
-  };
-}
+    // The X (Twitter) card uses this one too.
+    images: [
+      {
+        url: "/banners/share.png",
+        width: 1200,
+        height: 630,
+        alt: `${SITE_CONFIG.name}: قطة لابسة سماعة ومش عاجبها حاجة`,
+      },
+    ],
+  },
+  ...(noIndex && { robots: { index: false, follow: true } }),
+});
 
-/**
- * Generate JSON-LD structured data for WebApplication
- * @returns Structured data object for JSON-LD script
- */
-export function generateWebApplicationStructuredData() {
+/** Schema.org data for the home page: the site, the app and who made it. */
+export const siteGraph = () => {
+  const { name, nameEn, description, url } = SITE_CONFIG;
+  const websiteId = `${url}/#website`;
+  // The same id the owner's own website uses for them.
+  const personId = "https://abdelrahmanmostafa.com/#person";
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: SITE_CONFIG.name,
-    alternateName: SITE_CONFIG.nameEn,
-    description: SITE_CONFIG.description,
-    url: SITE_CONFIG.url,
-    applicationCategory: "ProductivityApplication",
-    operatingSystem: "Web Browser",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-    },
-    inLanguage: ["ar", "en"],
-    featureList: [
-      "Pomodoro Timer",
-      "Task Management",
-      "Prayer Times Reminder",
-      "Water Drinking Reminder",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        name,
+        alternateName: [nameEn, "sa3teengad.site"],
+        url: `${url}/`,
+        inLanguage: "ar",
+        publisher: { "@id": personId },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${url}/#app`,
+        name,
+        alternateName: nameEn,
+        description,
+        url: `${url}/`,
+        image: `${url}/banners/share.png`,
+        applicationCategory: "ProductivityApplication",
+        operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
+        inLanguage: "ar",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+        featureList: [
+          "مؤقت بومودورو",
+          "قايمة مهام",
+          "مواقيت الصلاة وتذكير بيها",
+          "تذكير بشرب المية",
+        ],
+        isPartOf: { "@id": websiteId },
+        creator: { "@id": personId },
+      },
+      {
+        "@type": "Person",
+        "@id": personId,
+        name: "Abdelrahman Mostafa",
+        url: "https://abdelrahmanmostafa.com",
+        sameAs: [
+          "https://github.com/AbdelrahmanMostafa0",
+          "https://www.instagram.com/abdelrahman.jsx",
+        ],
+      },
     ],
   };
-}
-
-/**
- * Generate JSON-LD structured data for Organization
- * @returns Structured data object for JSON-LD script
- */
-export function generateOrganizationStructuredData() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: SITE_CONFIG.nameEn,
-    url: SITE_CONFIG.url,
-    logo: `${SITE_CONFIG.url}/icons/icon-512x512.png`,
-    sameAs: [],
-  };
-}
-
-/**
- * Generate JSON-LD structured data for BreadcrumbList
- * @param items - Array of breadcrumb items with name and url
- * @returns Structured data object for JSON-LD script
- */
-export function generateBreadcrumbStructuredData(
-  items: Array<{ name: string; url: string }>,
-) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: `${SITE_CONFIG.url}${item.url}`,
-    })),
-  };
-}
+};

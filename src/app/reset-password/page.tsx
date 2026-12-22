@@ -1,9 +1,9 @@
 import { Metadata } from "next";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
-import { generateMetadata } from "@/utils/seo";
+import { pageMetadata } from "@/utils/seo";
 
-export const metadata: Metadata = generateMetadata({
-  title: "ساعتين جد - باسورد جديد",
+export const metadata: Metadata = pageMetadata({
+  title: "باسورد جديد",
   path: "/reset-password",
   noIndex: true,
 });

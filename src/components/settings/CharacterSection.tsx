@@ -82,7 +82,7 @@ const PoseEditor = ({ pose }: { pose: CharacterPose }) => {
       const url = await uploadCharacter(pose, draft.image);
       dispatch(settingsChanged({ character: { [pose]: url } }));
       setDraft(null);
-      showToast("مبروك، بقيت المين كاركتر");
+      showToast("مبروك، بقيت الـ Main Character");
     } catch (error) {
       showError(error, "الصورة ما اترفعتش. جرّب تاني");
     }
@@ -131,7 +131,7 @@ const PoseEditor = ({ pose }: { pose: CharacterPose }) => {
         <>
           <ol className="list-decimal space-y-1 ps-5">
             <li>نزّل الرسمة وانسخ البرومبت</li>
-            <li>افتح ChatGPT أو Gemini، وارفع الرسمة الأول وبعدها صورتك، والزق البرومبت</li>
+            <li>افتح ChatGPT أو Gemini، وارفع صورتين أو تلاتة واضحين لوشك ومعاهم الرسمة، والزق البرومبت</li>
             <li>ارفع النتيجة هنا، وإحنا هنشيل الخلفية</li>
           </ol>
           <div className="flex flex-wrap gap-3">
@@ -152,7 +152,7 @@ const PoseEditor = ({ pose }: { pose: CharacterPose }) => {
             )}
             {own && (
               <Button variant="danger" disabled={busy} onClick={reset}>
-                رجّع الأصلية
+                امسح صورتي ورجّع الأصلية
               </Button>
             )}
           </div>
@@ -178,12 +178,8 @@ const PoseEditor = ({ pose }: { pose: CharacterPose }) => {
 const CharacterSection = () => {
   const [pose, setPose] = useState<CharacterPose>("focus");
   return (
-    <Section title="خليك إنت المين كاركتر">
+    <Section title="خليك إنت الـ Main Character">
       <div className="space-y-4 py-4">
-        <p className="text-muted-foreground">
-          زهقت من وشي؟ عندك حق. حط نفسك مكاني، والقطة هتفضل زي ما هي. صورتك
-          الحقيقية مش بتوصلنا، الرسمة بس.
-        </p>
         <Segmented label="الرسمة" value={pose} options={OPTIONS} onChange={setPose} />
         <PoseEditor key={pose} pose={pose} />
       </div>

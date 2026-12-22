@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/banners/readme-banner.png" alt="Sa3teen Gad Banner" width="100%">
+  <img src="public/banners/readme-banner.png" alt="Sa3teen Gad: an unimpressed cat in headphones with one paw on a giant glass of mint tea" width="100%">
 </p>
 
 # Sa3teen Gad (ساعتين جد)
@@ -12,64 +12,66 @@
 
 ---
 
-## ✨ Current Features
+## Screenshots
 
-### 🍅 Pomodoro Timer
+![Focus session, with the current task next to the timer](docs/images/focus.webp)
 
-- **Focus sessions** with customizable duration (default: 25 minutes)
-- **Short breaks** to recharge (default: 5 minutes)
-- **Long breaks** to recharge (default: 15 minutes)
-- Audio notifications when timers complete
-- Auto-switch between focus and break modes
-- Visual timer display with start/pause/reset controls
+| Short break | Long break |
+| --- | --- |
+| ![Short break](docs/images/short-break.webp) | ![Long break](docs/images/long-break.webp) |
+| **Tasks** | **Settings** |
+| ![Tasks page](docs/images/tasks.webp) | ![Settings page](docs/images/settings.webp) |
 
-### ✅ Task Management
+On the phone, in the light, dark and black themes:
 
-- **CRUD Operations**: Create, edit, delete, and mark tasks as completed.
-- **Drag & Drop Sorting**: Intuitive task reordering using `dnd-kit` and fractional indexing.
-- **Subtasks Support**: Break down tasks into smaller actionable items.
-<!-- - **Advanced Filtering**: Filter tasks by time range (Today, Week, Month) and status. -->
-- **Cloud Storage**: Secure data persistence using MongoDB.
-- **Pagination**: Efficient client-side pagination for performance.
+![Three phone screens](docs/images/phones.webp)
 
-### 🕌 Prayer Times
+---
 
-- Automatic Islamic prayer times based on your location
-- Displays all 5 prayer times: Fajr, Dhuhr, Asr, Maghrib, Isha
-- Powered by [Aladhan Prayer Times API](https://aladhan.com/prayer-times-api)
-- Localized in Arabic with 12-hour format
-- Configurable city and country settings
+## Current Features
 
-### 💧 Water Reminder
+### Pomodoro Timer
 
-- Configurable reminder intervals (default: 20 minutes)
-- Browser notifications and visual popups
-- Audio alerts to keep you hydrated
-- Can be toggled on/off in settings
-- Beautiful animated popup with custom graphics
+- **Focus sessions**, **short breaks** and **long breaks** with your own durations
+- Keeps running when you change page, refresh, or put the tab in the background
+- Pick a task to focus on; it stays next to the timer until you check it off
+- After 4 focus sessions the long break is selected for you
+- Sound and notification when a session ends (from one tab only, if several are open)
+- `Space` starts and pauses
+- Today's focus time for signed-in users
 
-### ⚙️ Settings
+### Task Management
 
-- Customize Pomodoro and break durations
-- Configure water reminder intervals
-- Set your location for accurate prayer times
-- Toggle auto-start features
-- Persistent settings storage
+![A cat walking off with a to-do list](docs/images/todo.webp)
 
-### 🔔 Prayer Notifications
+- Create, edit, complete and delete, with undo
+- Notes and subtasks, with progress shown on the task
+- Reorder by mouse, touch or keyboard
+- Filters and pages for all, active and completed tasks
 
-- Get notified before prayer times
-- Customizable reminder intervals (5, 10, 15 minutes before)
-- Individual toggles for each prayer
-- Audio and visual notifications
-- Dedicated settings page for prayer reminders
+### Prayer Times
 
-### 👤 Guest User Handling
+- Times for your city, with the next prayer highlighted and a countdown
+- Reminders before and at prayer time, with a switch for each prayer
+- Powered by the [Aladhan Prayer Times API](https://aladhan.com/prayer-times-api)
+
+### Water Reminder
+
+- Sound and notification at the interval you choose
+
+### Settings
+
+- Every change saves by itself
+- Light, dark and black themes
+- Turn browser notifications on from the page
+
+### Guest User Handling
 
 The application provides a seamless experience for visitors without requiring immediate registration.
 
 - **Mechanism**: A unique `guestId` is generated and tracked for non-authenticated users.
 - **Data Isolation**: Tasks and settings are securely associated with this ID, ensuring guests only see their own data.
+- **Signing in**: Tasks created as a guest move to the account on login or registration.
 - **Implementation Details**: The backend automatically switches contexts based on authentication status.
 
 ```typescript
@@ -82,7 +84,7 @@ export function getAuthContext(req: AuthenticatedRequest) {
 }
 ```
 
-### 🔢 Task Drag & Drop
+### Task Drag & Drop
 
 I use **Fractional Indexing** to handle task reordering efficiently. This allows to update the position of a single task without needing to re-index the entire list.
 
@@ -93,32 +95,19 @@ I use **Fractional Indexing** to handle task reordering efficiently. This allows
   - **At the bottom**: Low-ranking neighbor / 2.
 - **Performance**: This results in O(1) writes for reordering operations, making it highly scalable.
 
-```typescript
-// Logic to calculate the new order index
-let newOrder: number;
-if (prevOrder !== null && nextOrder !== null) {
-  // Insert between two tasks: use midpoint
-  newOrder = (prevOrder + nextOrder) / 2;
-} else if (nextOrder !== null) {
-  // Insert at the top (before the current first task)
-  newOrder = nextOrder + 10000;
-} else if (prevOrder !== null) {
-  // Insert at the bottom (after the current last task)
-  newOrder = prevOrder / 2;
-}
-```
+The calculation lives in `src/lib/taskOrder.ts`, shared by the browser and the API.
 
 ---
 
-## 🔮 Planned Features
+## Planned Features
 
-- 📅 **Meeting Mode** - Pause all timers with one click
-- ⏱ **Time Worked Tracker** - Track your daily work hours
-- 📊 **Analytics Dashboard** - Visual breakdown of productivity stats
+- **Meeting Mode** - Pause all timers with one click
+- **Time Worked Tracker** - Track your daily work hours
+- **Analytics Dashboard** - Visual breakdown of productivity stats
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Core
 
@@ -131,18 +120,18 @@ if (prevOrder !== null && nextOrder !== null) {
 ### Styling & UI
 
 - **[Tailwind CSS 4](https://tailwindcss.com/)** - Utility-first CSS framework
-- **[Motion](https://motion.dev/)** - Animation library
+- **[Radix UI](https://www.radix-ui.com/)** - Accessible dialogs, menus and switches
 
 ### Utilities
 
 - **[date-fns](https://date-fns.org/)** - Date manipulation and formatting
 - **[Axios](https://axios-http.com/)** - HTTP client for API requests
-- **[nanoid](https://github.com/ai/nanoid)** - Unique ID generation
-- **[React Hook Form](https://react-hook-form.com/)** - Form management
+- **[Zod](https://zod.dev/)** - Validation
+- **[Vitest](https://vitest.dev/)** - Unit tests
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 sa3teen-gad/
@@ -151,13 +140,17 @@ sa3teen-gad/
 │   │   ├── layout.tsx         # Root layout with providers
 │   │   ├── page.tsx           # Home page
 │   │   └── globals.css        # Global styles
+│   ├── assets/art/            # Illustrations
 │   ├── components/            # React components
-│   │   ├── navbar/           # Navigation and settings
-│   │   ├── pomodoro/         # Timer components
-│   │   ├── prayers/          # Prayer times display
-│   │   ├── reminders/        # Water reminder
+│   │   ├── engine/           # Timer, prayer and water logic that runs on every page
+│   │   ├── home/             # Home screen layout
+│   │   ├── navbar/           # Navigation
+│   │   ├── pomodoro/         # Timer panel
+│   │   ├── prayers/          # Prayer times strip
+│   │   ├── settings/         # Settings page
 │   │   ├── tasks/            # Task management
 │   │   └── ui/               # Shared UI components
+│   ├── lib/                  # Plain logic (timer, prayer, ordering) and API handlers
 │   ├── store/                # Redux state management
 │   │   ├── features/         # Redux slices
 │   │   └── store.ts          # Store configuration
@@ -165,7 +158,6 @@ sa3teen-gad/
 │   ├── types/                # TypeScript definitions
 │   ├── utils/                # Utility functions
 │   ├── services/             # API services
-│   ├── context/              # React Context providers
 │   └── data/                 # Static data
 ├── public/                   # Static assets
 │   ├── fonts/               # Custom fonts
@@ -176,7 +168,7 @@ sa3teen-gad/
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -201,6 +193,17 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser to see the app.
 
+### Develop without touching your real data
+
+```bash
+# Runs the app against a temporary local MongoDB that is deleted on exit
+npm run dev:test
+
+npm test            # unit tests
+npm run lint
+npm run typecheck
+```
+
 ### Build for Production
 
 ```bash
@@ -213,19 +216,19 @@ npm start
 
 ---
 
-## 🎯 How to Use
+## How to Use
 
-1. **Set Your Location**: Click the settings icon to configure your city and country for accurate prayer times
-2. **Start a Pomodoro**: Choose between Focus mode or Break mode, then click start
-3. **Manage Tasks**: Add tasks using the input field, mark them complete, or delete them
-4. **Stay Hydrated**: Enable water reminders in settings and get periodic notifications
-5. **Track Prayer Times**: View all daily prayer times at the top of the page
+1. **Write your tasks** in the box on the home page
+2. **Pick one to focus on** with the target button, then press start
+3. **Take the break** that is selected for you when the session ends
+4. **Set your city** in settings for the right prayer times, and turn on the reminders you want
 
 ---
 
-## 📧 Contact
+## Contact
 
 **Abdelrahman Mostafa**  
+Website: [abdelrahmanmostafa.com](https://abdelrahmanmostafa.com/)  
 GitHub: [@AbdelrahmanMostafa0](https://github.com/AbdelrahmanMostafa0)
 
 ---
@@ -233,3 +236,7 @@ GitHub: [@AbdelrahmanMostafa0](https://github.com/AbdelrahmanMostafa0)
 <div align="center">
   <p>ساعتين شاي وكوباية جد وكله هيبقى تمام 🍵</p>
 </div>
+
+---
+
+![The cat asking if you are still here](docs/images/footer.webp)

@@ -5,7 +5,7 @@ const WINDOW = 30_000; // 30 seconds
 const ipCache = new Map<string, number[]>();
 
 export default function middleware(req: Request) {
-  const ip = req.headers.get("x-forwarded-for") || (req as any).ip || "unknown";
+  const ip = req.headers.get("x-forwarded-for") || "unknown";
 
   const now = Date.now();
 

@@ -1,7 +1,4 @@
 import axios from "axios";
-import Cookies from "js-cookie";
-
-const TOKEN_KEY = "token";
 
 export interface LoginCredentials {
   email: string;
@@ -88,19 +85,4 @@ export async function loginWithGoogle(
       }
     );
   }
-}
-
-// Get token
-export function getToken(): string | undefined {
-  return Cookies.get(TOKEN_KEY);
-}
-
-// Remove token (logout)
-export function logout(): void {
-  Cookies.remove(TOKEN_KEY);
-}
-
-// Check if user is authenticated
-export function isAuthenticated(): boolean {
-  return !!getToken();
 }

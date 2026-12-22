@@ -79,7 +79,8 @@ export const updateUserHandler = async (req: AuthenticatedRequest) => {
       );
     }
 
-    const updateData: any = {};
+    const updateData: { fullName?: string; profilePicture?: string | null } =
+      {};
     const validatedData = validationResult.data;
 
     if (validatedData.fullName !== undefined) {

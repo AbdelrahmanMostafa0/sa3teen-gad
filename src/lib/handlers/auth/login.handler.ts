@@ -1,5 +1,5 @@
 import connect from "@/lib/db";
-import { generateToken } from "@/lib/jwt";
+import { startSession } from "@/lib/session";
 import User from "@/lib/models/user";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
@@ -85,11 +85,6 @@ export const loginHandler = async (req: NextRequest) => {
       lastLoginAt: user.lastLoginAt,
     };
 
-    const token = generateToken({
-      userId: user._id.toString(),
-      email: user.email,
-      fullName: user.fullName,
-    });
 
     const response = NextResponse.json(
       {
@@ -100,17 +95,7 @@ export const loginHandler = async (req: NextRequest) => {
       { status: 200 },
     );
 
-    response.cookies.set({
-      name: "token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-
-    return response;
+    return startSession(req, response, user);
   } catch (error) {
     console.error("Login error:", error);
 

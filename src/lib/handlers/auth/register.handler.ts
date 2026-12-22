@@ -1,5 +1,5 @@
 import connect from "@/lib/db";
-import { generateToken } from "@/lib/jwt";
+import { startSession } from "@/lib/session";
 import User from "@/lib/models/user";
 import { defaultSettings } from "@/types/user";
 import bcrypt from "bcryptjs";
@@ -76,11 +76,6 @@ export const registerHandler = async (req: NextRequest) => {
       lastLoginAt: newUser.lastLoginAt,
     };
 
-    const token = generateToken({
-      userId: newUser._id.toString(),
-      email: newUser.email,
-      fullName: newUser.fullName,
-    });
     const response = NextResponse.json(
       {
         success: true,
@@ -90,17 +85,7 @@ export const registerHandler = async (req: NextRequest) => {
       { status: 200 },
     );
 
-    response.cookies.set({
-      name: "token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-
-    return response;
+    return startSession(req, response, newUser);
   } catch (error) {
     console.error("Registration error:", error);
 

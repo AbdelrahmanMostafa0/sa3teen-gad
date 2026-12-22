@@ -1,5 +1,6 @@
 import connect from "@/lib/db";
-import { generateToken } from "@/lib/jwt";
+import { verifyGoogleToken } from "@/lib/google";
+import { startSession } from "@/lib/session";
 import User from "@/lib/models/user";
 import { defaultSettings } from "@/types/user";
 import { NextRequest, NextResponse } from "next/server";
@@ -9,7 +10,7 @@ export const googleHandler = async (req: NextRequest) => {
   try {
     const { access_token } = await req.json();
 
-    if (!access_token) {
+    if (typeof access_token !== "string" || !access_token) {
       return NextResponse.json(
         {
           success: false,
@@ -19,14 +20,12 @@ export const googleHandler = async (req: NextRequest) => {
       );
     }
 
-    const userInfoResponse = await fetch(
-      "https://www.googleapis.com/oauth2/v3/userinfo",
-      {
-        headers: { Authorization: `Bearer ${access_token}` },
-      },
+    const googleUser = await verifyGoogleToken(
+      access_token,
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "",
     );
 
-    if (!userInfoResponse.ok) {
+    if (!googleUser) {
       return NextResponse.json(
         {
           success: false,
@@ -36,18 +35,7 @@ export const googleHandler = async (req: NextRequest) => {
       );
     }
 
-    const googleUser = await userInfoResponse.json();
     const { sub: googleId, email, name, picture } = googleUser;
-
-    if (!email) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "البريد الإلكتروني غير متوفر من جوجل",
-        },
-        { status: 400 },
-      );
-    }
 
     await connect();
 
@@ -76,11 +64,6 @@ export const googleHandler = async (req: NextRequest) => {
       });
     }
 
-    const token = generateToken({
-      userId: user._id.toString(),
-      email: user.email,
-      fullName: user.fullName,
-    });
 
     const userResponse = {
       id: user._id,
@@ -103,17 +86,7 @@ export const googleHandler = async (req: NextRequest) => {
       { status: 200 },
     );
 
-    response.cookies.set({
-      name: "token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-
-    return response;
+    return startSession(req, response, user);
   } catch (error) {
     console.error("Google auth error:", error);
     return NextResponse.json(

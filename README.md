@@ -20,7 +20,7 @@
 | --- | --- |
 | ![Short break](docs/images/short-break.webp) | ![Long break](docs/images/long-break.webp) |
 | **Tasks** | **Settings** |
-| ![Tasks page](docs/images/tasks.webp) | ![Settings page](docs/images/settings.webp) |
+| ![Tasks page](docs/images/tasks.webp) | ![Settings page, where you can put yourself in the timer drawings](docs/images/settings.webp) |
 
 On the phone, in the light, dark and black themes:
 
@@ -68,7 +68,7 @@ On the phone, in the light, dark and black themes:
 ### Be the Main Character
 
 - Put yourself in the timer drawings instead of me, from settings
-- Copy the prompt, download the pose, and give both with your photo to an image AI
+- Copy the prompt, download the pose, and give both with two or three photos of you to an image AI
 - The background is removed in the browser before the drawing is uploaded; your photo never reaches the app
 - Stored as WebP at full size, about 100 to 200 KB each
 - Needs an account; each pose can go back to the original

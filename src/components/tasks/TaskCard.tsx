@@ -1,119 +1,108 @@
 "use client";
 
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, Target } from "lucide-react";
+import { CheckButton } from "@/components/ui/check-button";
+import useTasks from "@/hooks/useTasks";
+import { cn } from "@/lib/utils";
+import { focusTaskSet } from "@/store/features/timerSlice";
+import { AppDispatch, RootState } from "@/store/store";
 import { ITask } from "@/types/tasks";
-import { TbCheck, TbGripVertical } from "react-icons/tb";
-import useTasksActions from "@/hooks/useTasksActions";
-import useTaskCardLogic from "@/hooks/useTaskCardLogic";
 import TaskModal from "./TaskModal";
-import { motion, AnimatePresence } from "motion/react";
-import { useEffect, useState } from "react";
 
-interface DragHandleProps {
-  attributes: Record<string, any>;
-  listeners?: Record<string, any>;
-}
+const TaskCard = ({ task, sortable }: { task: ITask; sortable: boolean }) => {
+  const dispatch = useDispatch<AppDispatch>();
+  const { toggle } = useTasks();
+  const [open, setOpen] = useState(false);
+  const focused = useSelector(
+    (state: RootState) => state.Timer.focusTask?.id === task.id,
+  );
+  const drag = useSortable({ id: task.id, disabled: !sortable });
 
-interface TaskCardProps {
-  task: ITask;
-  dragHandle?: DragHandleProps;
-  onDelete?: () => void;
-}
-
-const TaskCard = ({ task, dragHandle, onDelete }: TaskCardProps) => {
-  const [checked, setChecked] = useState(task.completed);
-  const { updateTask, deleteTask } = useTasksActions();
-  const taskId = task.id;
-
-  const {
-    isArabic,
-    isOpen,
-    handleModalToggle,
-    taskCompleted,
-  } = useTaskCardLogic(task);
-
-  const handleCheckboxClick = (checked: boolean) => {
-    if (!taskId) {
-      console.error("Task ID is missing");
-      return;
-    }
-    setChecked(checked);
-    updateTask(taskId, { completed: checked });
-  };
-
-  useEffect(() => {
-    setChecked(task.completed);
-  }, [task.completed]);
+  const subtasks = task.subtasks ?? [];
+  const done = subtasks.filter((subtask) => subtask.done).length;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.2 }}
-      dir={isArabic ? "rtl" : "ltr"}
-      className={`group relative bg-card border border-foreground/10 rounded-xl p-4 transition-all duration-300 hover:shadow-md hover:border-foreground/20 ${taskCompleted ? "opacity-60" : ""
-        }`}
+    <li
+      ref={drag.setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(drag.transform),
+        transition: drag.transition,
+      }}
+      className={cn(
+        "flex animate-rise items-center border-b border-hairline bg-background py-1",
+        drag.isDragging && "relative z-10 border-[1.5px] border-line",
+        focused && "bg-marker text-on-marker",
+      )}
     >
-      <div className="relative flex items-center justify-between gap-4">
-        {/* Drag Handle - Only shown when dragHandle prop is provided */}
-        {dragHandle && (
-          <button
-            type="button"
-            className="shrink-0 cursor-grab active:cursor-grabbing text-foreground/40 hover:text-foreground/70 transition-colors touch-none"
-            {...dragHandle.attributes}
-            {...dragHandle.listeners}
-          >
-            <TbGripVertical size={20} />
-          </button>
-        )}
-
+      {sortable && (
         <button
-          onClick={handleModalToggle}
-          className={`text-lg font-semibold flex-1 w-full text-start transition-all duration-200 ${checked
-            ? "line-through text-foreground/50"
-            : "text-foreground group-hover:text-foreground/80"
-            }`}
+          type="button"
+          aria-label={`غيّر ترتيب ${task.title}`}
+          className="grid h-11 w-7 shrink-0 cursor-grab touch-none place-items-center opacity-60 active:cursor-grabbing"
+          {...drag.attributes}
+          {...drag.listeners}
+        >
+          <GripVertical size={18} />
+        </button>
+      )}
+      <CheckButton
+        checked={task.completed}
+        onChange={(completed) => void toggle(task, completed)}
+        label={task.title}
+      />
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-start"
+      >
+        <span
+          dir="auto"
+          className={cn(
+            "min-w-0 flex-1 break-words py-1 text-right text-lg leading-snug",
+            task.completed && "line-through opacity-55",
+          )}
         >
           {task.title}
-        </button>
-
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.9 }}
-          onClick={() => handleCheckboxClick(!checked)}
-          className={`shrink-0 h-8 w-8 rounded-lg border-2 flex items-center justify-center transition-all duration-200 ${checked
-            ? "bg-green-500 border-green-500 shadow-lg shadow-green-500/20"
-            : "border-slate-300 dark:border-foreground/30 hover:border-slate-400 dark:hover:border-foreground/50 hover:bg-slate-100 dark:hover:bg-foreground/5"
-            }`}
-        >
-          <AnimatePresence>
-            {checked && (
-              <motion.div
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <TbCheck
-                  className="text-white"
-                  size={20}
-                  strokeWidth={3}
-                />
-              </motion.div>
+        </span>
+        {subtasks.length > 0 && (
+          <span
+            aria-label={`${done} من ${subtasks.length} خطوات خلصت`}
+            className={cn(
+              "shrink-0 text-sm tabular-nums opacity-70",
+              done === subtasks.length && "font-bold opacity-100",
             )}
-          </AnimatePresence>
-        </motion.button>
-      </div>
-
-      <TaskModal
-        task={task}
-        isOpen={isOpen}
-        setIsOpen={handleModalToggle}
-        updateTask={updateTask}
-        deleteTask={deleteTask}
-        onDelete={onDelete}
-      />
-    </motion.div>
+          >
+            <bdi dir="ltr">
+              {done}/{subtasks.length}
+            </bdi>
+          </span>
+        )}
+      </button>
+      {!task.completed && (
+        <button
+          type="button"
+          aria-pressed={focused}
+          title={focused ? "شيلها من المؤقت" : "اشتغل عليها"}
+          aria-label={`اشتغل على ${task.title}`}
+          onClick={() =>
+            dispatch(
+              focusTaskSet(focused ? null : { id: task.id, title: task.title }),
+            )
+          }
+          className={cn(
+            "grid size-11 shrink-0 place-items-center rounded-full hover:bg-current/10",
+            !focused && "text-muted-foreground",
+          )}
+        >
+          <Target size={20} strokeWidth={focused ? 2.5 : 1.75} />
+        </button>
+      )}
+      {open && <TaskModal task={task} onClose={() => setOpen(false)} />}
+    </li>
   );
 };
 

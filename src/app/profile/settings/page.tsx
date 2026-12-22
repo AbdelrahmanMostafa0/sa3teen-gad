@@ -1,4 +1,4 @@
-import UserProfileSettings from "@/components/settings/UserProfileSettings";
+import SettingsPage from "@/components/settings/SettingsPage";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
         description: "إدارة إعدادات حسابك الشخصي",
         images: [
             {
-                url: "https://sa3teen-gad.vercel.app/banners/readme-banner.png",
+                url: "https://sa3teen-gad.vercel.app/banners/share.png",
                 width: 1200,
                 height: 630,
                 alt: "ساعتين جد - Pomodoro Timer & Prayer Times",
@@ -24,10 +24,10 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "ساعتين جد - إعدادات الحساب",
         description: "إدارة إعدادات حسابك الشخصي",
-        images: ["https://sa3teen-gad.vercel.app/banners/readme-banner.png"],
+        images: ["https://sa3teen-gad.vercel.app/banners/share.png"],
     },
 };
 
 export default function ProfileSettingsPage() {
-    return <UserProfileSettings />;
+    return <SettingsPage />;
 }

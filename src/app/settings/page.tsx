@@ -1,5 +1,5 @@
-import RenderSettings from "@/components/settings/RenderSettings";
-import UserProfileSettings from "@/components/settings/UserProfileSettings";
+
+import SettingsPage from "@/components/settings/SettingsPage";
 import { Metadata } from "next";
 import { generateMetadata } from "@/utils/seo";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = generateMetadata({
   noIndex: true, // Settings pages typically shouldn't be indexed
 });
 const page = () => {
-  return <UserProfileSettings />;
+  return <SettingsPage />;
 };
 
 export default page;

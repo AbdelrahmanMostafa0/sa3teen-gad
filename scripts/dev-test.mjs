@@ -18,7 +18,13 @@ const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const child = spawn(process.execPath, [next, "dev", ...process.argv.slice(2)], {
   stdio: "inherit",
   // Real environment variables take priority over .env in Next.js.
-  env: { ...process.env, MONGODB_URI: uri, JWT_SECRET: "local-test-only" },
+  env: {
+    ...process.env,
+    MONGODB_URI: uri,
+    JWT_SECRET: "local-test-only",
+    // Emails are printed in the terminal instead of sent.
+    RESEND_API_KEY: "",
+  },
 });
 
 const stop = async () => {

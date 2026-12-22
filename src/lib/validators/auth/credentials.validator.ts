@@ -13,6 +13,10 @@ const password = z
   .min(1, "اكتب الباسورد")
   .min(6, "الباسورد لازم يكون 6 حروف على الأقل");
 
+export const forgotSchema = z.object({ email });
+
+export const resetSchema = z.object({ token: z.string().max(200), password });
+
 export const loginSchema = z.object({ email, password });
 
 export const registerSchema = z.object({

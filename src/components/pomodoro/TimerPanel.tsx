@@ -101,7 +101,8 @@ const Digits = ({ clock, outlined }: { clock: string; outlined: boolean }) => (
   <div
     dir="ltr"
     aria-hidden
-    className="flex justify-center font-digits leading-[0.98] text-headline"
+    // The font's empty space above the digits covers the mode buttons.
+    className="pointer-events-none flex justify-center font-digits leading-[0.98] text-headline"
     style={{
       fontSize:
         clock.length > 5 ? "min(36cqw, 50cqh)" : "min(43cqw, 60cqh)",

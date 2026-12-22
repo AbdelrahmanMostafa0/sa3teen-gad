@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateToken } from "@/lib/jwt";
+import SignIn from "@/lib/models/signIn";
 import Task from "@/lib/models/task";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
@@ -37,7 +38,7 @@ interface SessionUser {
   fullName: string;
 }
 
-/** Adds the auth cookie to a successful login and claims any guest tasks. */
+/** Adds the auth cookie to a successful login, records it and claims any guest tasks. */
 export async function startSession(
   req: NextRequest,
   response: NextResponse,
@@ -55,6 +56,13 @@ export async function startSession(
     }),
     maxAge: THIRTY_DAYS,
   });
+
+  try {
+    await SignIn.create({ userId });
+  } catch (error) {
+    // Only a statistic, so it must never stop someone from signing in.
+    console.error("Failed to record the sign-in:", error);
+  }
 
   const guestId = req.cookies.get("guestId")?.value;
   if (guestId) {

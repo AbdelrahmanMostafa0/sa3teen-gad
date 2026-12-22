@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import SignIn from "@/lib/models/signIn";
 import User from "@/lib/models/user";
 
 const sendEmail = vi.hoisted(() => vi.fn());
@@ -68,6 +69,23 @@ describe("forgotten password, from the email to signing in", () => {
     expect(await send(api.resetPasswordHandler, { token, password: "again1" })).toMatchObject({ status: 400 });
     expect(await send(loginHandler, { email, password: "old-pass" })).toMatchObject({ status: 401 });
     expect(await send(loginHandler, { email, password: "new-pass" })).toMatchObject({ status: 200 });
+  });
+
+  it("records each sign-in, but not the refused ones", async () => {
+    const user = await User.findOne({ email });
+    // One from the new password above, one from the login after it.
+    expect(await SignIn.countDocuments({ userId: user.id })).toBe(2);
+    expect(await SignIn.countDocuments()).toBe(2);
+  });
+
+  it("still signs in when recording fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const create = vi.spyOn(SignIn, "create").mockRejectedValueOnce(new Error("down"));
+    const answer = await send(loginHandler, { email, password: "new-pass" });
+    expect(answer).toMatchObject({ status: 200 });
+    expect(answer.cookie).toMatch(/token=ey/);
+    create.mockRestore();
+    log.mockRestore();
   });
 
   it("lets the person ask again at once if the email could not be sent", async () => {

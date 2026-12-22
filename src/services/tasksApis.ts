@@ -1,98 +1,42 @@
-import { ITask } from "@/types/tasks";
 import axios from "axios";
+import { ITask, PaginationData, TaskFilter } from "@/types/tasks";
 
-export const getIncompleteTasks = async ({
-  page = 1,
-  limit = 100,
-}: {
-  page?: number;
-  limit?: number;
-}) => {
-  try {
-    const response = await axios.get("/api/tasks/incompleted", {
-      params: {
-        page,
-        limit,
-      },
-    });
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
+const LIST_PATHS: Record<TaskFilter, string> = {
+  all: "/api/tasks/all",
+  active: "/api/tasks/incompleted",
+  completed: "/api/tasks/completed",
 };
 
-export const getCompletedTasks = async ({
-  page = 1,
-  limit = 10,
-}: {
-  page?: number;
-  limit?: number;
-}) => {
-  try {
-    const response = await axios.get("/api/tasks/completed", {
-      params: {
-        page,
-        limit,
-      },
-    });
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
-};
-export const getTaskWithFilters = async () => {
-  try {
-    const response = await axios.get("/api/tasks");
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
-};
-export const getAllTasks = async ({
+export const getTasks = async ({
+  filter,
   page,
   limit,
 }: {
+  filter: TaskFilter;
   page: number;
   limit: number;
-}) => {
-  try {
-    const response = await axios.get("/api/tasks/all", {
-      params: {
-        page,
-        limit,
-      },
-    });
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
+}): Promise<{ tasks: ITask[]; pagination: PaginationData }> => {
+  const response = await axios.get(LIST_PATHS[filter], {
+    params: { page, limit },
+  });
+  return response.data;
 };
 
-export const createTask = async (task: ITask) => {
-  try {
-    const response = await axios.post("/api/tasks", task);
-    return response.data.task;
-  } catch (err) {
-    throw err;
-  }
+export const createTask = async (task: Partial<ITask>): Promise<ITask> => {
+  const response = await axios.post("/api/tasks", task);
+  return response.data.task;
 };
 
-export const updateTask = async (id: string, changes: Partial<ITask>) => {
-  try {
-    const response = await axios.patch(`/api/tasks/${id}`, changes);
-    return response.data.task;
-  } catch (err) {
-    throw err;
-  }
+export const updateTask = async (
+  id: string,
+  changes: Partial<ITask>,
+): Promise<ITask> => {
+  const response = await axios.patch(`/api/tasks/${id}`, changes);
+  return response.data.task;
 };
 
 export const deleteTask = async (id: string) => {
-  try {
-    const response = await axios.delete(`/api/tasks/${id}`);
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
+  await axios.delete(`/api/tasks/${id}`);
 };
 
 export const updateTaskOrder = async ({
@@ -101,16 +45,12 @@ export const updateTaskOrder = async ({
   nextOrder,
 }: {
   id: string;
-  prevOrder: number | null | undefined;
-  nextOrder: number | null | undefined;
-}) => {
-  try {
-    const response = await axios.patch(`/api/tasks/reorder/${id}`, {
-      prevOrder,
-      nextOrder,
-    });
-    return response.data.task;
-  } catch (err) {
-    throw err;
-  }
+  prevOrder: number | null;
+  nextOrder: number | null;
+}): Promise<ITask> => {
+  const response = await axios.patch(`/api/tasks/reorder/${id}`, {
+    prevOrder,
+    nextOrder,
+  });
+  return response.data.task;
 };

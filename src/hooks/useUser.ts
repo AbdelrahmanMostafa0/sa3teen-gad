@@ -1,83 +1,42 @@
-import { useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { RootState, AppDispatch } from "@/store/store";
-import { fetchUser, logout, setStatus } from "@/store/features/userSlice";
+import { useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
-import { updateProfile } from "@/services/profile";
-import Cookies from "js-cookie";
-import { updateSettings } from "@/store/features/settingsSlice";
-import { IUser } from "@/types/user";
+import axios from "axios";
+import { showToast } from "@/lib/toast";
 import { resetAllTasks } from "@/store/features/allTasksSlice";
-import useUpdateSettings from "./useUpdateSettings";
+import { getSettings } from "@/store/features/settingsSlice";
+import { loadStats, timerSignedOut } from "@/store/features/timerSlice";
+import { fetchUser, signedOut } from "@/store/features/userSlice";
+import { AppDispatch, RootState } from "@/store/store";
 
 export const useUser = () => {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const { getUserSettings } = useUpdateSettings();
+  const { user, loading, isAuthenticated, hasFetched } = useSelector(
+    (state: RootState) => state.User,
+  );
 
-  const {
-    user,
-    loading,
-    error,
-    isAuthenticated,
-    hasFetched,
-    status,
-    userType,
-  } = useSelector((state: RootState) => state.User);
-  const token = Cookies.get("token");
-
-  useEffect(() => {
-    if (!hasFetched && !loading) {
-      dispatch(fetchUser());
-    }
-  }, [hasFetched, loading, dispatch]);
-  useEffect(() => {
-    if (userType === "guest") {
-      Cookies.get("guestId");
-    }
-  }, [userType]);
-  const handleLogout = () => {
-    dispatch(logout());
-    Cookies.remove("token");
-    Cookies.remove("guestId");
+  /** Call once the server has accepted a login or registration. */
+  const enter = useCallback(async () => {
     dispatch(resetAllTasks());
-    getUserSettings();
-    router.push("/login");
-  };
+    await Promise.all([dispatch(fetchUser()), dispatch(getSettings())]);
+    dispatch(loadStats());
+    router.push("/");
+  }, [dispatch, router]);
 
-  // Load settings from user data only once when user is first fetched
-  // useEffect(() => {
-  //   if (user?.settings && hasFetched && !loading) {
-  //     dispatch(updateSettings(user.settings));
-  //   }
-  // }, [hasFetched]); // Only run when hasFetched changes (once)
-
-  const handleUpdateProfile = async (data: IUser) => {
+  const logout = useCallback(async () => {
     try {
-      await updateProfile(data);
-      dispatch(fetchUser());
-    } catch (error) {
-      console.error("Error updating profile:", error);
-      throw error;
+      await axios.post("/api/auth/logout");
+    } catch {
+      showToast("ما عرفناش نسجّل خروجك. جرّب تاني", { tone: "error" });
+      return;
     }
-  };
+    dispatch(signedOut());
+    dispatch(resetAllTasks());
+    dispatch(timerSignedOut());
+    dispatch(getSettings());
+    router.push("/login");
+  }, [dispatch, router]);
 
-  const refetchUser = async () => {
-    const result = await dispatch(fetchUser());
-    // Use the fetched user data from the action result, not the stale state
-    if (result.payload && "settings" in result.payload) {
-      await dispatch(updateSettings(result.payload.settings));
-    }
-  };
-
-  return {
-    user,
-    loading,
-    error,
-    isAuthenticated,
-    status,
-    logout: handleLogout,
-    refetchUser,
-    updateProfile: handleUpdateProfile,
-  };
+  return { user, loading, isAuthenticated, hasFetched, enter, logout };
 };
